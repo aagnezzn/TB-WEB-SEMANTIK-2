@@ -1,0 +1,190 @@
+@prefix af: <https://aerofind.example/id/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix dbo: <http://dbpedia.org/ontology/> .
+@prefix schema: <http://schema.org/> .
+@prefix geo: <http://www.w3.org/2003/01/geo/wgs84_pos#> .
+
+# =====================================================================
+# Ontologi AeroFind (AeroSearch ASEAN)
+# Mendefinisikan kelas dan properti namespace af: yang dipakai pada
+# airports.ttl dan regions.ttl, serta pemetaannya ke vocabulary standar
+# (schema.org, DBpedia Ontology, WGS84 Geo).
+# =====================================================================
+
+<https://aerofind.example/ontology> a owl:Ontology ;
+    dct:title "Ontologi AeroFind"@id , "AeroFind Ontology"@en ;
+    dct:description "Ontologi untuk bandara dan wilayah administratif (kota/kabupaten) di kawasan ASEAN."@id ,
+        "Ontology describing airports and administrative regions (cities/regencies) in the ASEAN area."@en ;
+    owl:versionInfo "1.0" .
+
+# ---------------------------------------------------------------------
+# Kelas
+# ---------------------------------------------------------------------
+
+af:Airport a owl:Class ;
+    rdfs:label "Bandara"@id , "Airport"@en ;
+    rdfs:comment "Bandara di kawasan ASEAN beserta kode, lokasi, dan layanan penerbangannya."@id ,
+        "An airport in the ASEAN area with its codes, location, and flight service."@en ;
+    rdfs:subClassOf schema:Airport , geo:SpatialThing ;
+    owl:equivalentClass dbo:Airport .
+
+af:Region a owl:Class ;
+    rdfs:label "Wilayah"@id , "Region"@en ;
+    rdfs:comment "Wilayah administratif tingkat dua (kota/kabupaten) yang dipakai sebagai titik acuan pencarian bandara terdekat."@id ,
+        "A second-level administrative region (city/regency) used as a reference point for nearest-airport search."@en ;
+    rdfs:subClassOf schema:AdministrativeArea , geo:SpatialThing .
+
+# ---------------------------------------------------------------------
+# Properti bersama (Airport dan Region)
+# ---------------------------------------------------------------------
+
+af:latitude a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "lintang"@id , "latitude"@en ;
+    rdfs:comment "Lintang dalam derajat desimal (WGS84)."@id ;
+    rdfs:domain geo:SpatialThing ;
+    rdfs:range xsd:decimal ;
+    rdfs:subPropertyOf geo:lat .
+
+af:longitude a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "bujur"@id , "longitude"@en ;
+    rdfs:comment "Bujur dalam derajat desimal (WGS84)."@id ;
+    rdfs:domain geo:SpatialThing ;
+    rdfs:range xsd:decimal ;
+    rdfs:subPropertyOf geo:long .
+
+af:countryCode a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "kode negara"@id , "country code"@en ;
+    rdfs:comment "Kode negara ISO 3166-1 alpha-2, misalnya ID, MY, SG."@id ;
+    rdfs:domain geo:SpatialThing ;
+    rdfs:range xsd:string .
+
+# ---------------------------------------------------------------------
+# Properti af:Airport
+# ---------------------------------------------------------------------
+
+af:airportId a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "ID bandara"@id , "airport ID"@en ;
+    rdfs:comment "Pengenal internal AeroFind, misalnya APT-0001."@id ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string .
+
+af:sourceId a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "ID sumber"@id , "source ID"@en ;
+    rdfs:comment "ID bandara pada dataset sumber."@id ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:integer .
+
+af:ident a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "identifier"@en , "pengenal"@id ;
+    rdfs:comment "Kode identifikasi bandara pada dataset sumber (umumnya sama dengan kode ICAO)."@id ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string .
+
+af:name a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "nama"@id , "name"@en ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf schema:name .
+
+af:airportType a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "tipe bandara"@id , "airport type"@en ;
+    rdfs:comment "Klasifikasi ukuran bandara, misalnya large_airport, medium_airport, small_airport, heliport."@id ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string .
+
+af:icaoCode a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "kode ICAO"@id , "ICAO code"@en ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf schema:icaoCode .
+
+af:iataCode a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "kode IATA"@id , "IATA code"@en ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf schema:iataCode .
+
+af:gpsCode a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "kode GPS"@id , "GPS code"@en ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string .
+
+af:localCode a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "kode lokal"@id , "local code"@en ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string .
+
+af:continent a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "benua"@id , "continent"@en ;
+    rdfs:comment "Kode benua, misalnya AS untuk Asia."@id ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string .
+
+af:regionCode a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "kode wilayah ISO"@id , "ISO region code"@en ;
+    rdfs:comment "Kode subdivisi ISO 3166-2, misalnya ID-NT atau BN-BM."@id ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string .
+
+af:municipality a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "kota/kabupaten"@id , "municipality"@en ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string .
+
+af:island a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "pulau"@id , "island"@en ;
+    rdfs:comment "Pulau tempat bandara berada, misalnya Jawa, Borneo, Timor."@id ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string .
+
+af:elevationFt a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "elevasi (kaki)"@id , "elevation (ft)"@en ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:integer .
+
+af:scheduledService a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "layanan berjadwal"@id , "scheduled service"@en ;
+    rdfs:comment "Bernilai \"yes\" bila bandara melayani penerbangan berjadwal, selain itu \"no\"."@id ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string .
+
+af:homeLink a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "situs web"@id , "home link"@en ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf schema:url .
+
+af:wikipediaLink a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "tautan Wikipedia"@id , "Wikipedia link"@en ;
+    rdfs:comment "Dipakai sebagai kunci untuk mencocokkan bandara dengan resource DBpedia (foaf:isPrimaryTopicOf) pada kueri federasi."@id ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string .
+
+af:keywords a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "kata kunci"@id , "keywords"@en ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string .
+
+af:dataSource a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "sumber data"@id , "data source"@en ;
+    rdfs:domain af:Airport ;
+    rdfs:range xsd:string .
+
+# ---------------------------------------------------------------------
+# Properti af:Region
+# ---------------------------------------------------------------------
+
+af:regionId a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "ID wilayah"@id , "region ID"@en ;
+    rdfs:domain af:Region ;
+    rdfs:range xsd:string .
+
+af:regionType a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "tingkat wilayah"@id , "region level"@en ;
+    rdfs:comment "Tingkat administrasi, misalnya ADM2 untuk kota/kabupaten."@id ;
+    rdfs:domain af:Region ;
+    rdfs:range xsd:string .

@@ -4,6 +4,7 @@ Aplikasi Laravel untuk menjelajahi bandara se-ASEAN berbasis data semantik.
 
 ## Komponen semantik
 - **File RDF**: `semantic-data/airports.ttl` (dibuat oleh `export_airports_to_ttl.php`).
+- **Ontologi**: `semantic-data/ontology.ttl` (kelas `af:Airport`, `af:Region`, properti `af:*`, dan pemetaan ke schema.org, DBpedia, WGS84).
 - **SPARQL endpoint sendiri**: Apache Jena Fuseki, dataset `airports` (sumber data utama aplikasi).
 - **SPARQL endpoint eksternal**: DBpedia (`App\Services\ExternalSparqlService`), diintegrasikan lewat kueri federasi `SERVICE` di Fuseki dengan cadangan pemanggilan langsung.
 - **RDFa**: halaman detail bandara (schema.org/Airport). **Open Graph Protocol**: `resources/views/layouts/og.blade.php`.

@@ -91,6 +91,18 @@ class ChatbotController extends Controller
 
             /*
             |--------------------------------------------------------------------------
+            | 1b. DAFTAR BANDARA DI SEBUAH KOTA / NEGARA ("bandara apa saja di X")
+            |--------------------------------------------------------------------------
+            */
+            $listingPlace = $this->nlp->extractListingPlace($normalized);
+            if ($listingPlace !== null && $this->nlp->extractAirportEntity($normalized) === null) {
+                return response()->json([
+                    'reply' => $this->searchAirportsInPlace($listingPlace, $message)
+                ]);
+            }
+
+            /*
+            |--------------------------------------------------------------------------
             | 2. REKOMENDASI BANDARA TERDEKAT
             |--------------------------------------------------------------------------
             */
@@ -347,6 +359,80 @@ class ChatbotController extends Controller
         }
 
         return $this->nlp->formatIslandAirports($island, $airports);
+    }
+
+    /**
+     * Daftar bandara yang berada di sebuah kota (af:municipality, atau nama bandara) atau
+     * negara ASEAN (af:countryCode) lewat SPARQL. Bila tidak ada yang cocok, jatuh ke
+     * rekomendasi bandara terdekat dari koordinat wilayah tersebut.
+     */
+    private function searchAirportsInPlace(string $place, string $message): string
+    {
+        $isEn = app()->getLocale() === 'en';
+        $countryCode = $this->nlp->countryCodeForPlace($place);
+
+        if ($countryCode !== null) {
+            $condition = 'STR(?countryCode) = ' . json_encode($countryCode);
+        } else {
+            $conditions = [];
+            foreach ($this->nlp->searchTermsForPlace($place) as $term) {
+                $literal = json_encode(mb_strtolower($term), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                $conditions[] = "CONTAINS(LCASE(STR(?municipality)), {$literal})";
+                $conditions[] = "CONTAINS(LCASE(STR(?name)), {$literal})";
+            }
+            $condition = implode(' || ', $conditions);
+        }
+
+        $query = "
+            PREFIX af: <https://aerofind.example/id/>
+            SELECT DISTINCT ?name ?iataCode ?icaoCode ?municipality ?countryCode WHERE {
+                ?airport a af:Airport ;
+                         af:name ?name .
+                OPTIONAL { ?airport af:municipality ?municipality }
+                OPTIONAL { ?airport af:countryCode ?countryCode }
+                OPTIONAL { ?airport af:iataCode ?iataCode }
+                OPTIONAL { ?airport af:icaoCode ?icaoCode }
+                FILTER({$condition})
+            }
+            ORDER BY ?name
+            LIMIT 100
+        ";
+
+        $airports = [];
+
+        try {
+            foreach ($this->fuseki->select($query)['results']['bindings'] ?? [] as $row) {
+                $airports[] = [
+                    'name'         => $row['name']['value'],
+                    'iata'         => $row['iataCode']['value'] ?? null,
+                    'icao'         => $row['icaoCode']['value'] ?? null,
+                    'municipality' => $row['municipality']['value'] ?? null,
+                    'country'      => $row['countryCode']['value'] ?? null,
+                ];
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        if ($airports !== []) {
+            return $this->nlp->formatAirportsInPlace($place, $airports);
+        }
+
+        // Tidak ada bandara tercatat di tempat itu: tawarkan yang terdekat bila lokasinya dikenali.
+        if ($this->extractRegionModel($message) !== null) {
+            $title = mb_convert_case($place, MB_CASE_TITLE);
+            $note = $isEn
+                ? "No airport is registered directly in {$title}, so here are the nearest airports instead.\n\n"
+                : "Belum ada bandara yang tercatat langsung di {$title}, jadi berikut bandara terdekat sebagai gantinya.\n\n";
+
+            return $note . $this->searchByRegion($message);
+        }
+
+        $title = mb_convert_case($place, MB_CASE_TITLE);
+
+        return $isEn
+            ? "Sorry, I could not find any airport in {$title}. Try another city name, a country name, or ask for the nearest airport to a city."
+            : "Maaf, saya tidak menemukan bandara di {$title}. Coba nama kota lain, nama negara, atau tanyakan bandara terdekat dari sebuah kota.";
     }
 
     /**

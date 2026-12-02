@@ -94,5 +94,61 @@ class ChatbotNlpServiceTest extends TestCase
         $hasEmojiMissing = (bool) preg_match('/[\x{1F600}-\x{1F64F}\x{1F300}-\x{1F5FF}\x{1F680}-\x{1F6FF}\x{1F1E0}-\x{1F1FF}\x{2600}-\x{26FF}\x{2700}-\x{27BF}]/u', $missing);
         $this->assertFalse($hasEmojiMissing, 'Prompt missing region tidak boleh mengandung emoji.');
     }
+    /**
+     * @return array<string, array{0: string, 1: ?string}>
+     */
+    public static function listingPlaceProvider(): array
+    {
+        return [
+            'kota luar negeri' => ['bandara apa saja di Hanoi', 'hanoi'],
+            'kota dua kata' => ['bandara apa saja di Kuala Lumpur?', 'kuala lumpur'],
+            'awalan kota dibuang' => ['daftar bandara di kota Cebu', 'cebu'],
+            'urutan terbalik' => ['di Phnom Penh ada bandara apa saja', 'phnom penh'],
+            'bahasa inggris' => ['what airports are in Manila', 'manila'],
+            'pertanyaan terdekat bukan daftar' => ['bandara terdekat dari Hanoi', null],
+            'pertanyaan profil bukan daftar' => ['profil bandara di Hanoi', null],
+            'jumlah dialihkan' => ['berapa jumlah bandara di Vietnam', null],
+            'indonesia dialihkan' => ['bandara apa saja di Indonesia', null],
+            'tanpa kata bandara' => ['cuaca di Hanoi', null],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('listingPlaceProvider')]
+    public function test_extracts_listing_place(string $message, ?string $expected): void
+    {
+        $this->assertSame($expected, $this->nlp->extractListingPlace($this->nlp->normalize($message)));
+    }
+
+    public function test_resolves_country_and_synonyms_for_place(): void
+    {
+        $this->assertSame('VN', $this->nlp->countryCodeForPlace('vietnam'));
+        $this->assertSame('SG', $this->nlp->countryCodeForPlace('singapore'));
+        $this->assertNull($this->nlp->countryCodeForPlace('hanoi'));
+
+        $this->assertSame(['ho chi minh'], $this->nlp->searchTermsForPlace('saigon'));
+        $this->assertContains('sepang', $this->nlp->searchTermsForPlace('kuala lumpur'));
+        $this->assertSame(['hanoi'], $this->nlp->searchTermsForPlace('hanoi'));
+    }
+
+    public function test_extracts_non_indonesian_region_aliases(): void
+    {
+        foreach (['hanoi' => 'VN', 'phnom penh' => 'KH', 'vientiane' => 'LA', 'yangon' => 'MM', 'cebu' => 'PH'] as $city => $country) {
+            $region = $this->nlp->extractRegionEntity($city, $this->nlp->normalize($city));
+
+            $this->assertNotNull($region, "Alias {$city} harus dikenali.");
+            $this->assertSame($country, $region->country_code);
+        }
+    }
+
+    public function test_formats_airports_in_place(): void
+    {
+        $reply = $this->nlp->formatAirportsInPlace('hanoi', [
+            ['name' => 'Noi Bai International Airport', 'iata' => 'HAN', 'icao' => 'VVNB', 'municipality' => 'Hanoi (Soc Son)', 'country' => 'VN'],
+        ]);
+
+        $this->assertStringContainsString('BANDARA DI HANOI', $reply);
+        $this->assertStringContainsString('Noi Bai International Airport', $reply);
+        $this->assertStringContainsString('HAN / VVNB', $reply);
+    }
 }
 

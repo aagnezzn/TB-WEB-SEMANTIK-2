@@ -211,6 +211,32 @@ class ChatbotNlpService
         'sg'           => 'Singapore',
         'bangkok'      => 'Bangkok',
         'manila'       => 'Manila',
+        'hanoi' => 'Hanoi',
+        'ha noi' => 'Hanoi',
+        'ho chi minh' => 'Ho Chi Minh City',
+        'saigon' => 'Ho Chi Minh City',
+        'hcmc' => 'Ho Chi Minh City',
+        'da nang' => 'Da Nang',
+        'danang' => 'Da Nang',
+        'phnom penh' => 'Phnom Penh',
+        'siem reap' => 'Siem Reap',
+        'vientiane' => 'Vientiane',
+        'luang prabang' => 'Luang Prabang',
+        'yangon' => 'Yangon',
+        'rangoon' => 'Yangon',
+        'mandalay' => 'Mandalay',
+        'naypyitaw' => 'Naypyitaw',
+        'bandar seri begawan' => 'Bandar Seri Begawan',
+        'dili' => 'Dili',
+        'cebu' => 'Cebu City',
+        'davao' => 'Davao',
+        'clark' => 'Mabalacat',
+        'johor bahru' => 'Johor Bahru',
+        'kota kinabalu' => 'Kota Kinabalu',
+        'kuching' => 'Kuching',
+        'phuket' => 'Phuket',
+        'chiang mai' => 'Chiang Mai',
+        'pattaya' => 'Rayong',
     ];
 
     /**
@@ -268,6 +294,32 @@ class ChatbotNlpService
         'sg'           => ['lat' => 1.352083, 'lng' => 103.819836, 'country' => 'SG'],
         'bangkok'      => ['lat' => 13.7563309, 'lng' => 100.5017651, 'country' => 'TH'],
         'manila'       => ['lat' => 14.5995124, 'lng' => 120.9842195, 'country' => 'PH'],
+        'hanoi' => ['lat' => 21.0277644, 'lng' => 105.8341598, 'country' => 'VN'],
+        'ha noi' => ['lat' => 21.0277644, 'lng' => 105.8341598, 'country' => 'VN'],
+        'ho chi minh' => ['lat' => 10.8230989, 'lng' => 106.6296638, 'country' => 'VN'],
+        'saigon' => ['lat' => 10.8230989, 'lng' => 106.6296638, 'country' => 'VN'],
+        'hcmc' => ['lat' => 10.8230989, 'lng' => 106.6296638, 'country' => 'VN'],
+        'da nang' => ['lat' => 16.0544068, 'lng' => 108.2021667, 'country' => 'VN'],
+        'danang' => ['lat' => 16.0544068, 'lng' => 108.2021667, 'country' => 'VN'],
+        'phnom penh' => ['lat' => 11.5563738, 'lng' => 104.9282099, 'country' => 'KH'],
+        'siem reap' => ['lat' => 13.3671017, 'lng' => 103.8447999, 'country' => 'KH'],
+        'vientiane' => ['lat' => 17.9757058, 'lng' => 102.6331035, 'country' => 'LA'],
+        'luang prabang' => ['lat' => 19.8845, 'lng' => 102.1348, 'country' => 'LA'],
+        'yangon' => ['lat' => 16.8660694, 'lng' => 96.1951015, 'country' => 'MM'],
+        'rangoon' => ['lat' => 16.8660694, 'lng' => 96.1951015, 'country' => 'MM'],
+        'mandalay' => ['lat' => 21.9588282, 'lng' => 96.0891032, 'country' => 'MM'],
+        'naypyitaw' => ['lat' => 19.7633057, 'lng' => 96.0785103, 'country' => 'MM'],
+        'bandar seri begawan' => ['lat' => 4.8903, 'lng' => 114.9422, 'country' => 'BN'],
+        'dili' => ['lat' => -8.5568557, 'lng' => 125.5603143, 'country' => 'TL'],
+        'cebu' => ['lat' => 10.3156992, 'lng' => 123.8854366, 'country' => 'PH'],
+        'davao' => ['lat' => 7.190708, 'lng' => 125.4552777, 'country' => 'PH'],
+        'clark' => ['lat' => 15.186, 'lng' => 120.56, 'country' => 'PH'],
+        'johor bahru' => ['lat' => 1.4927, 'lng' => 103.7414, 'country' => 'MY'],
+        'kota kinabalu' => ['lat' => 5.9804, 'lng' => 116.0735, 'country' => 'MY'],
+        'kuching' => ['lat' => 1.5535, 'lng' => 110.3593, 'country' => 'MY'],
+        'phuket' => ['lat' => 7.8804, 'lng' => 98.3923, 'country' => 'TH'],
+        'chiang mai' => ['lat' => 18.7883439, 'lng' => 98.9853008, 'country' => 'TH'],
+        'pattaya' => ['lat' => 12.9235557, 'lng' => 100.8824551, 'country' => 'TH'],
     ];
 
     /**
@@ -383,7 +435,9 @@ class ChatbotNlpService
      */
     protected function isEnglish(): bool
     {
-        return app()->getLocale() === 'en';
+        $app = app();
+
+        return method_exists($app, 'getLocale') && $app->getLocale() === 'en';
     }
 
     /**
@@ -404,7 +458,7 @@ class ChatbotNlpService
 
         $reply = ($isEn ? "AIRPORTS IN " : "BANDARA DI ") . mb_strtoupper($island) . "\n\n";
         if ($isEn) {
-            $reply .= "There are {$total} airports in {$island}" . ($total > $limit ? ", here are the first {$limit}:" : ":") . "\n\n";
+            $reply .= ($total === 1 ? "There is 1 airport in {$island}" : "There are {$total} airports in {$island}") . ($total > $limit ? ", here are the first {$limit}:" : ":") . "\n\n";
         } else {
             $reply .= "Terdapat {$total} bandara di {$island}" . ($total > $limit ? ", berikut {$limit} pertama:" : ":") . "\n\n";
         }
@@ -422,6 +476,153 @@ class ChatbotNlpService
             $reply .= "\nKamu dapat menanyakan profil salah satu bandara di atas, contohnya: 'Profil {$airports[0]['name']}'.\n";
             $reply .= "Sumber data: Dataset RDF AeroFind (properti af:island) melalui Apache Jena Fuseki.";
         }
+
+        return $reply;
+    }
+
+    /**
+     * Nama negara ASEAN (selain Indonesia) yang dikenali pada pertanyaan "bandara di X".
+     *
+     * @var array<string, string>
+     */
+    protected array $countryNames = [
+        'malaysia' => 'MY', 'singapore' => 'SG', 'singapura' => 'SG',
+        'thailand' => 'TH', 'thai' => 'TH', 'vietnam' => 'VN', 'viet nam' => 'VN',
+        'filipina' => 'PH', 'philippines' => 'PH', 'the philippines' => 'PH',
+        'kamboja' => 'KH', 'cambodia' => 'KH', 'laos' => 'LA',
+        'myanmar' => 'MM', 'burma' => 'MM', 'brunei' => 'BN', 'brunei darussalam' => 'BN',
+        'timor leste' => 'TL', 'timor-leste' => 'TL', 'east timor' => 'TL',
+    ];
+
+    /**
+     * Padanan kata pencarian untuk nama kota yang di data bandara tercatat dengan nama lain
+     * (nama lama, ejaan lain, atau kota administratif tempat bandara berada).
+     *
+     * @var array<string, list<string>>
+     */
+    protected array $placeSynonyms = [
+        'kuala lumpur' => ['kuala lumpur', 'sepang', 'subang'],
+        'kl'           => ['kuala lumpur', 'sepang', 'subang'],
+        'ho chi minh'  => ['ho chi minh'],
+        'saigon'       => ['ho chi minh'],
+        'hcmc'         => ['ho chi minh'],
+        'ha noi'       => ['hanoi'],
+        'rangoon'      => ['yangon'],
+        'naypyidaw'    => ['naypyitaw'],
+        'luang prabang' => ['luang phabang', 'luang prabang'],
+        'melaka'       => ['malacca'],
+        'malaka'       => ['malacca'],
+        'johor'        => ['johor bahru'],
+        'phnom penh'   => ['phnom penh'],
+        'da nang'      => ['da nang'],
+        'danang'       => ['da nang'],
+        'cebu'         => ['cebu'],
+        'clark'        => ['mabalacat', 'clark'],
+        'pattaya'      => ['rayong', 'pattaya'],
+    ];
+
+    /**
+     * Mengenali pertanyaan bentuk "bandara apa saja di X" (daftar bandara pada sebuah tempat),
+     * bukan "bandara terdekat dari X". Mengembalikan nama tempat yang dicari, atau null.
+     */
+    public function extractListingPlace(string $normalizedMessage): ?string
+    {
+        if (! preg_match('/\b(bandara|airports?|bandar udara)\b/u', $normalizedMessage)) {
+            return null;
+        }
+
+        if ($this->containsAny($normalizedMessage, [
+            'dekat', 'terdekat', 'near', 'nearest', 'closest', 'nearby', 'sekitar', 'around',
+            'profil', 'profile', 'informasi', 'info ', 'berapa', 'jumlah', 'how many', 'total', 'count',
+            'rekomendasi', 'recommend',
+        ])) {
+            return null;
+        }
+
+        $place = null;
+        if (preg_match('/\b(?:bandara|airports?|bandar udara)\b.*?\b(?:di|in|at)\s+(.+)$/u', $normalizedMessage, $m)) {
+            $place = $m[1];
+        } elseif (preg_match('/\b(?:di|in|at)\s+(.+?)\s+(?:ada\s+|there\s+)?(?:bandara|airports?|bandar udara)\b/u', $normalizedMessage, $m)) {
+            $place = $m[1];
+        }
+
+        if ($place === null) {
+            return null;
+        }
+
+        $fillers = ['saja', 'aja', 'ya', 'dong', 'sih', 'nih', 'ada', 'apa', 'yang', 'please', 'tolong', 'there', 'are', 'is'];
+        $leading = ['kota', 'kabupaten', 'kab', 'city', 'the', 'wilayah', 'daerah'];
+
+        $words = preg_split('/\s+/', trim($place), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        while ($words !== [] && in_array(end($words), $fillers, true)) {
+            array_pop($words);
+        }
+        while ($words !== [] && in_array($words[0], $leading, true)) {
+            array_shift($words);
+        }
+
+        $place = implode(' ', $words);
+
+        if (mb_strlen($place) < 3 || count($words) > 4) {
+            return null;
+        }
+
+        // Indonesia sudah ditangani alur daftar/hitung bandara per negara.
+        if (in_array($place, ['indonesia', 'ri'], true)) {
+            return null;
+        }
+
+        return $place;
+    }
+
+    /**
+     * Kode negara bila tempat yang disebut adalah nama negara ASEAN (selain Indonesia).
+     */
+    public function countryCodeForPlace(string $place): ?string
+    {
+        return $this->countryNames[$place] ?? null;
+    }
+
+    /**
+     * Daftar kata pencarian (huruf kecil) untuk mencocokkan nama kota di data bandara.
+     *
+     * @return list<string>
+     */
+    public function searchTermsForPlace(string $place): array
+    {
+        return $this->placeSynonyms[$place] ?? [$place];
+    }
+
+    /**
+     * Respon daftar bandara pada sebuah kota atau negara.
+     *
+     * @param  list<array{name: string, iata: ?string, icao: ?string, municipality: ?string, country: ?string}>  $airports
+     */
+    public function formatAirportsInPlace(string $place, array $airports, int $limit = 20): string
+    {
+        $isEn = $this->isEnglish();
+        $total = count($airports);
+        $title = mb_convert_case($place, MB_CASE_TITLE);
+
+        $reply = ($isEn ? 'AIRPORTS IN ' : 'BANDARA DI ') . mb_strtoupper($place) . "\n\n";
+        $reply .= $isEn
+            ? "Found {$total} airport" . ($total > 1 ? 's' : '') . " in {$title}" . ($total > $limit ? ", here are the first {$limit}:" : ':') . "\n\n"
+            : "Ditemukan {$total} bandara di {$title}" . ($total > $limit ? ", berikut {$limit} pertama:" : ':') . "\n\n";
+
+        foreach (array_slice($airports, 0, $limit) as $index => $airport) {
+            $iata = $airport['iata'] ?: '-';
+            $icao = $airport['icao'] ?: '-';
+            $loc = $airport['municipality'] ?: '-';
+            $country = $airport['country'] ? " ({$airport['country']})" : '';
+
+            $reply .= ($index + 1) . ". {$airport['name']}\n";
+            $reply .= '   IATA / ICAO: ' . $iata . ' / ' . $icao . "\n";
+            $reply .= ($isEn ? '   Location: ' : '   Lokasi: ') . $loc . $country . "\n\n";
+        }
+
+        $reply .= $isEn
+            ? "You can ask for the profile of one of these airports, or ask \"nearest airport to {$title}\" for distance-based recommendations.\nData source: AeroFind RDF dataset (af:municipality and af:countryCode) via Apache Jena Fuseki."
+            : "Kamu dapat menanyakan profil salah satu bandara di atas, atau bertanya \"bandara terdekat dari {$title}\" untuk rekomendasi berdasarkan jarak.\nSumber data: Dataset RDF AeroFind (properti af:municipality dan af:countryCode) melalui Apache Jena Fuseki.";
 
         return $reply;
     }
@@ -896,7 +1097,7 @@ class ChatbotNlpService
      */
     public function formatMissingRegionPrompt(): string
     {
-        $isEn = app()->getLocale() === 'en';
+        $isEn = $this->isEnglish();
         return $isEn
             ? "Which region are you looking for airports in? Please specify the name of the city or municipality, for example:\n- 'Airports near Medan'\n- 'Airports near Deli Serdang'\n- 'Recommended airports in Bandung'"
             : "Kamu ingin mencari bandara di daerah mana? Silakan sebutkan nama kota atau kabupaten yang kamu tuju, contohnya:\n- 'Bandara dekat Medan'\n- 'Bandara yang dekat Deli Serdang'\n- 'Rekomendasi bandara di Bandung'";
@@ -907,7 +1108,7 @@ class ChatbotNlpService
      */
     public function formatGreeting(): string
     {
-        $isEn = app()->getLocale() === 'en';
+        $isEn = $this->isEnglish();
         return $isEn
             ? "Hello! I am AeroBot, virtual assistant of AeroFind. I can help you find airport profile information, airport lists, and nearby airport recommendations based on cities or municipalities in Southeast Asia.\n\nYou can ask using everyday language, for example:\n- 'What are the airports near Medan?'\n- 'Kualanamu airport profile'\n- 'How many airports in Indonesia?'\n\nHow can I help you today?"
             : "Halo! Saya AeroBot, asisten virtual AeroFind. Saya dapat membantu kamu mencari informasi profil bandara, daftar bandara, dan rekomendasi bandara terdekat berdasarkan kota atau kabupaten di Asia Tenggara.\n\nKamu bisa bertanya dengan bahasa sehari-hari, misalnya:\n- 'Bandara yang dekat Medan apa saja?'\n- 'Profil bandara Kualanamu'\n- 'Berapa jumlah bandara di Indonesia?'\n\nAda yang bisa saya bantu untuk kamu hari ini?";
@@ -918,7 +1119,7 @@ class ChatbotNlpService
      */
     public function formatHelp(): string
     {
-        $isEn = app()->getLocale() === 'en';
+        $isEn = $this->isEnglish();
         if ($isEn) {
             return "AeroFind is a Semantic Web-based airport search and directory application. Features you can ask directly:\n\n" .
                 "1. Nearby Recommendations: Ask 'airports near Medan' or 'which airports in Deli Serdang'.\n" .
@@ -943,7 +1144,7 @@ class ChatbotNlpService
      */
     public function formatFallback(): string
     {
-        $isEn = app()->getLocale() === 'en';
+        $isEn = $this->isEnglish();
         return $isEn
             ? "Sorry, I did not understand that question. You can try asking things like:\n- 'Nearest airport to Medan City'\n- 'Kualanamu Airport profile'\n- 'What airports are in Deli Serdang Regency?'\n- 'How many airports in Indonesia?'"
             : "Maaf, saya belum memahami pertanyaan tersebut. Kamu dapat mencoba bertanya seperti:\n- 'Bandara terdekat dari Kota Medan'\n- 'Profil Bandara Kualanamu'\n- 'Bandara apa saja di Kabupaten Deli Serdang?'\n- 'Berapa jumlah bandara di Indonesia?'";
