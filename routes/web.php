@@ -111,6 +111,11 @@ Route::get('/api/airports/distance', [DistanceCalculatorController::class, 'calc
     ->middleware('throttle:120,1')
     ->name('airports.distance');
 
+// API penerbangan asli terakhir antar-bandara (riwayat OpenSky Network)
+Route::get('/api/airports/last-flight', [DistanceCalculatorController::class, 'lastFlight'])
+    ->middleware('throttle:30,1')
+    ->name('airports.last-flight');
+
 // Rute Pergantian Bahasa
 Route::get('/lang/{locale}', function (string $locale) {
     if (!in_array($locale, ['id', 'en'], true)) {

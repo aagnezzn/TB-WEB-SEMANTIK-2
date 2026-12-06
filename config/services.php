@@ -36,14 +36,19 @@ return [
     ],
 
     'fuseki' => [
-    'base_url' => env(
-        'FUSEKI_BASE_URL',
-        'http://localhost:3030'
-    ),
+        'base_url' => env(
+            'FUSEKI_BASE_URL',
+            'http://localhost:3030'
+        ),
 
-    'dataset' => env('FUSEKI_DATASET', 'airports'),
+        'dataset' => env('FUSEKI_DATASET', 'airports'),
 
-    'query_path' => env('FUSEKI_QUERY_PATH', '/query'),
+        'query_path' => env('FUSEKI_QUERY_PATH', '/query'),
+    ],
+
+    'opensky' => [
+        'client_id' => env('OPENSKY_CLIENT_ID'),
+        'client_secret' => env('OPENSKY_CLIENT_SECRET'),
     ],
 
 ];

@@ -47,6 +47,24 @@
             #distance-map { height: 60vh; min-height: 400px; }
         }
 
+        /* Layar lebar: panel peta menempel di bawah navbar dan setinggi layar, jadi tetap terlihat saat halaman di-scroll. */
+        @media (min-width: 1024px) {
+            .map-panel {
+                position: sticky;
+                top: 6rem;
+                height: calc(100vh - 7.5rem);
+                min-height: 480px;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .map-panel #distance-map {
+                flex: 1 1 auto;
+                height: auto;
+                min-height: 0;
+            }
+        }
+
         body::before {
             content: "";
             position: fixed;
@@ -73,7 +91,7 @@
             <p class="text-slate-600 mt-2">{{ __('messages.dist_sub') }}</p>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-6 items-start">
 
             <!-- Panel kiri: pemilihan bandara dan hasil -->
             <section class="space-y-6">
@@ -149,7 +167,7 @@
                                 <p class="text-xs text-slate-500">{{ __('messages.dist_statute') }}</p>
                                 <p class="text-lg font-bold text-slate-700"><span id="result-mi">-</span> mi</p>
                             </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-3">
+                            <div class="col-span-2 rounded-xl border border-slate-200 bg-white p-3">
                                 <p class="text-xs text-slate-500">{{ __('messages.dist_bearing') }}</p>
                                 <div class="flex items-center gap-2">
                                     <svg id="bearing-arrow" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-[#E0A93B]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -158,17 +176,18 @@
                                     <p class="text-lg font-bold text-slate-700" id="result-bearing">-</p>
                                 </div>
                             </div>
-                            <div class="rounded-xl border border-slate-200 bg-white p-3">
-                                <p class="text-xs text-slate-500">{{ __('messages.dist_flight_time') }}</p>
+                            <div class="col-span-2 rounded-xl border border-slate-200 bg-white p-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="text-xs text-slate-500">{{ __('messages.dist_flight_time') }}</p>
+                                    <span id="time-badge" class="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-slate-100 text-slate-500"></span>
+                                </div>
                                 <p class="text-lg font-bold text-slate-700" id="result-time">-</p>
+                                <p id="time-source" class="text-xs text-slate-500 mt-1"></p>
+                                <p id="time-secondary" class="hidden text-xs text-slate-400 mt-0.5"></p>
                             </div>
                         </div>
 
                         <div class="flex flex-wrap gap-2 mt-4">
-                            <button id="copy-link" type="button"
-                                    class="px-4 py-2 rounded-full bg-[#7FA8D6] text-white text-sm font-semibold hover:bg-[#6b95c4] transition-colors">
-                                {{ __('messages.dist_copy_link') }}
-                            </button>
                             <a id="origin-detail" href="#" class="px-4 py-2 rounded-full border border-slate-200 bg-white text-sm font-semibold text-slate-600 hover:border-[#7FA8D6]">A · {{ __('messages.dist_view_detail') }}</a>
                             <a id="destination-detail" href="#" class="px-4 py-2 rounded-full border border-slate-200 bg-white text-sm font-semibold text-slate-600 hover:border-[#E0A93B]">B · {{ __('messages.dist_view_detail') }}</a>
                         </div>
@@ -179,7 +198,7 @@
             </section>
 
             <!-- Panel kanan: peta -->
-            <section class="bg-white/80 backdrop-blur rounded-2xl shadow-md overflow-hidden">
+            <section class="map-panel bg-white/80 backdrop-blur rounded-2xl shadow-md overflow-hidden">
                 <div class="px-6 py-4 border-b border-slate-100">
                     <h2 class="font-bold text-[#7FA8D6]">{{ __('messages.dist_map_heading') }}</h2>
                     <p class="text-xs text-slate-500">{{ __('messages.dist_map_sub') }}</p>
@@ -201,6 +220,7 @@
         const initialTo = @json($initialTo);
 
         const distanceApiUrl = @json(route('airports.distance'));
+        const lastFlightApiUrl = @json(route('airports.last-flight'));
         const pageUrl = @json(route('distance.index'));
         const detailBaseUrl = @json(url('/airports'));
 
@@ -210,8 +230,14 @@
             calculating: @json(__('messages.dist_calculating')),
             failed: @json(__('messages.dist_failed')),
             sameAirport: @json(__('messages.dist_same_airport')),
-            linkCopied: @json(__('messages.dist_link_copied')),
-            copyLink: @json(__('messages.dist_copy_link')),
+            badgeActual: @json(__('messages.dist_badge_actual')),
+            badgeEstimate: @json(__('messages.dist_badge_estimate')),
+            searchingFlight: @json(__('messages.dist_searching_flight')),
+            lastFlight: @json(__('messages.dist_last_flight')),
+            formulaEstimate: @json(__('messages.dist_formula_estimate')),
+            noFlight: @json(__('messages.dist_no_recent_flight')),
+            flightUnavailable: @json(__('messages.dist_flight_unavailable')),
+            noIcao: @json(__('messages.dist_no_icao')),
             hr: @json(__('messages.dist_unit_hr')),
             min: @json(__('messages.dist_unit_min')),
             compass: @json(explode(',', __('messages.dist_compass'))),
@@ -561,6 +587,7 @@
                 }
 
                 renderResult(result);
+                loadLastFlight(requestId, result);
             } catch (error) {
                 if (requestId === requestCounter) {
                     showStatus(text.failed);
@@ -572,7 +599,12 @@
             document.getElementById('result-km').textContent = numberFormat.format(result.distance_km);
             document.getElementById('result-nm').textContent = numberFormat.format(result.distance_nm);
             document.getElementById('result-mi').textContent = numberFormat.format(result.distance_mi);
-            document.getElementById('result-time').textContent = formatDuration(result.estimated_minutes);
+            showFlightTime({
+                minutes: result.estimated_minutes,
+                actual: false,
+                source: text.searchingFlight,
+                secondary: null,
+            });
 
             const compassIndex = compassCodes.indexOf(result.compass);
             document.getElementById('result-bearing').textContent =
@@ -591,16 +623,69 @@
             drawRoute(result);
         }
 
-        const copyButton = document.getElementById('copy-link');
-        copyButton.addEventListener('click', async () => {
-            try {
-                await navigator.clipboard.writeText(window.location.href);
-                copyButton.textContent = text.linkCopied;
-                setTimeout(() => { copyButton.textContent = text.copyLink; }, 2000);
-            } catch (error) {
-                window.prompt(text.copyLink, window.location.href);
-            }
+        // =====================================
+        // WAKTU TERBANG: PENERBANGAN ASLI TERAKHIR (OPENSKY) ATAU RUMUS
+        // =====================================
+
+        const timeBadge = document.getElementById('time-badge');
+        const timeSource = document.getElementById('time-source');
+        const timeSecondary = document.getElementById('time-secondary');
+        const dateFormat = new Intl.DateTimeFormat(document.documentElement.lang === 'id' ? 'id-ID' : 'en-US', {
+            day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC', timeZoneName: 'short',
         });
+
+        function showFlightTime({ minutes, actual, source, secondary }) {
+            document.getElementById('result-time').textContent = formatDuration(minutes);
+
+            timeBadge.textContent = actual ? text.badgeActual : text.badgeEstimate;
+            timeBadge.className = 'text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full '
+                + (actual ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500');
+
+            timeSource.textContent = source;
+            timeSecondary.textContent = secondary ?? '';
+            timeSecondary.classList.toggle('hidden', !secondary);
+        }
+
+        async function loadLastFlight(requestId, result) {
+            let payload = { status: 'unavailable' };
+
+            try {
+                const params = new URLSearchParams({ from: result.from.id, to: result.to.id });
+                const response = await fetch(`${lastFlightApiUrl}?${params}`, { headers: { Accept: 'application/json' } });
+                if (response.ok) {
+                    payload = await response.json();
+                }
+            } catch (error) {
+                // Tetap memakai perkiraan rumus.
+            }
+
+            if (requestId !== requestCounter) {
+                return;
+            }
+
+            if (payload.status === 'found' && payload.flight) {
+                const flight = payload.flight;
+                const label = [flight.callsign, dateFormat.format(new Date(flight.departed_at))].filter(Boolean).join(' · ');
+
+                showFlightTime({
+                    minutes: flight.duration_minutes,
+                    actual: true,
+                    source: `${text.lastFlight}: ${label}`,
+                    secondary: `${text.formulaEstimate}: ${formatDuration(result.estimated_minutes)}`,
+                });
+
+                return;
+            }
+
+            const reasons = { none: text.noFlight, unsupported: text.noIcao };
+
+            showFlightTime({
+                minutes: result.estimated_minutes,
+                actual: false,
+                source: reasons[payload.status] ?? text.flightUnavailable,
+                secondary: null,
+            });
+        }
 
         // =====================================
         // RUTE POPULER & PRAPILIH DARI URL

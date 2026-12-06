@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\FlightDistanceService;
+use App\Services\FlightHistoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -49,5 +50,34 @@ class DistanceCalculatorController extends Controller
             'to' => $to,
             ...FlightDistanceService::calculate($from, $to),
         ]);
+    }
+
+    /**
+     * API: durasi penerbangan asli terakhir antara dua bandara dari riwayat OpenSky.
+     * Status "unsupported" bila salah satu bandara tidak punya kode ICAO.
+     */
+    public function lastFlight(Request $request, FlightHistoryService $flightHistory): JsonResponse
+    {
+        $validated = $request->validate([
+            'from' => ['required', 'string', 'max:20'],
+            'to' => ['required', 'string', 'max:20', 'different:from'],
+        ]);
+
+        $from = $this->flightDistance->find($validated['from']);
+        $to = $this->flightDistance->find($validated['to']);
+
+        if ($from === null || $to === null) {
+            return response()->json([
+                'message' => __('messages.dist_airport_not_found'),
+            ], 404);
+        }
+
+        if (blank($from['icao']) || blank($to['icao'])) {
+            return response()->json(['status' => 'unsupported', 'flight' => null]);
+        }
+
+        $distanceKm = FlightDistanceService::distanceKm($from['lat'], $from['lng'], $to['lat'], $to['lng']);
+
+        return response()->json($flightHistory->lastFlight($from['icao'], $to['icao'], $distanceKm));
     }
 }
