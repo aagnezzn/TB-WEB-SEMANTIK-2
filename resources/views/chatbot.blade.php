@@ -6,7 +6,7 @@
     <title>{{ __('messages.chatbot_page_title') }}</title>
     @include('layouts.og', ['ogTitle' => __('messages.chatbot_page_title'), 'ogDescription' => 'AeroSearch ASEAN: data bandara semantik.'])
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/icon.svg') }}">
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite('resources/css/app.css')
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
         body { font-family: 'Inter', sans-serif; }
@@ -39,9 +39,9 @@
     @include('layouts.navbar')
 
     <!-- Main Chat Area -->
-    <main class="w-full max-w-4xl mx-auto px-4 py-12 flex-grow flex flex-col">
+    <main class="w-full max-w-4xl mx-auto px-4 py-12 grow flex flex-col">
         <div class="text-center mb-8">
-            <h1 class="text-4xl md:text-5xl font-bold text-[#7FA8D6] mb-2 drop-shadow-sm">
+            <h1 class="text-4xl md:text-5xl font-bold text-[#7FA8D6] mb-2 drop-shadow-xs">
                 {{ __('messages.chatbot_heading') }}
             </h1>
             <p class="text-slate-600 text-sm md:text-base">
@@ -50,26 +50,26 @@
         </div>
 
         <!-- Chat Container -->
-        <div class="w-full bg-white/70 backdrop-blur-md rounded-3xl border-4 border-white shadow-xl flex flex-col flex-grow p-6 justify-between min-h-[450px]">
+        <div class="w-full bg-white/70 backdrop-blur-md rounded-3xl border-4 border-white shadow-xl flex flex-col grow p-6 justify-between min-h-[450px]">
             
             <!-- Daftar Pesan / Percakapan -->
-            <div id="chat-container" class="space-y-4 overflow-y-auto pr-2 flex-grow max-h-[400px]">
+            <div id="chat-container" class="space-y-4 overflow-y-auto pr-2 grow max-h-[400px]">
                 <!-- Pesan sambutan awal bot -->
             </div>
 
             <!-- Sugesti Cepat Pertanyaan -->
             <div class="flex flex-wrap gap-2 mt-3 pt-2 text-xs items-center">
                 <span class="text-slate-500 font-medium">{{ __('messages.chatbot_example_label') }}</span>
-                <button type="button" class="suggestion-chip bg-white/90 hover:bg-[#FFE08A] border border-[#A8C6E7]/70 text-slate-700 px-3 py-1 rounded-full transition-all duration-200 shadow-sm hover:scale-105 active:scale-95" data-prompt="{{ __('messages.chatbot_prompt_medan') }}">
+                <button type="button" class="suggestion-chip bg-white/90 hover:bg-[#FFE08A] border border-[#A8C6E7]/70 text-slate-700 px-3 py-1 rounded-full transition-all duration-200 shadow-xs hover:scale-105 active:scale-95" data-prompt="{{ __('messages.chatbot_prompt_medan') }}">
                     {{ __('messages.chatbot_chip_medan') }}
                 </button>
-                <button type="button" class="suggestion-chip bg-white/90 hover:bg-[#FFE08A] border border-[#A8C6E7]/70 text-slate-700 px-3 py-1 rounded-full transition-all duration-200 shadow-sm hover:scale-105 active:scale-95" data-prompt="{{ __('messages.chatbot_prompt_kno') }}">
+                <button type="button" class="suggestion-chip bg-white/90 hover:bg-[#FFE08A] border border-[#A8C6E7]/70 text-slate-700 px-3 py-1 rounded-full transition-all duration-200 shadow-xs hover:scale-105 active:scale-95" data-prompt="{{ __('messages.chatbot_prompt_kno') }}">
                     {{ __('messages.chatbot_chip_kno') }}
                 </button>
-                <button type="button" class="suggestion-chip bg-white/90 hover:bg-[#FFE08A] border border-[#A8C6E7]/70 text-slate-700 px-3 py-1 rounded-full transition-all duration-200 shadow-sm hover:scale-105 active:scale-95" data-prompt="{{ __('messages.chatbot_prompt_deli') }}">
+                <button type="button" class="suggestion-chip bg-white/90 hover:bg-[#FFE08A] border border-[#A8C6E7]/70 text-slate-700 px-3 py-1 rounded-full transition-all duration-200 shadow-xs hover:scale-105 active:scale-95" data-prompt="{{ __('messages.chatbot_prompt_deli') }}">
                     {{ __('messages.chatbot_chip_deli') }}
                 </button>
-                <button type="button" class="suggestion-chip bg-white/90 hover:bg-[#FFE08A] border border-[#A8C6E7]/70 text-slate-700 px-3 py-1 rounded-full transition-all duration-200 shadow-sm hover:scale-105 active:scale-95" data-prompt="{{ __('messages.chatbot_prompt_total') }}">
+                <button type="button" class="suggestion-chip bg-white/90 hover:bg-[#FFE08A] border border-[#A8C6E7]/70 text-slate-700 px-3 py-1 rounded-full transition-all duration-200 shadow-xs hover:scale-105 active:scale-95" data-prompt="{{ __('messages.chatbot_prompt_total') }}">
                     {{ __('messages.chatbot_chip_total') }}
                 </button>
             </div>
@@ -82,7 +82,7 @@
                     id="user-input"
                     name="message" 
                     placeholder="{{ __('messages.chatbot_input_placeholder') }}" 
-                    class="flex-1 px-6 py-3.5 rounded-full border-2 border-white/80 bg-white/90 backdrop-blur-sm focus:outline-none focus:border-[#7FA8D6] focus:ring-4 focus:ring-[#A8C6E7]/50 text-sm shadow-inner transition-all duration-300"
+                    class="flex-1 px-6 py-3.5 rounded-full border-2 border-white/80 bg-white/90 backdrop-blur-xs focus:outline-hidden focus:border-[#7FA8D6] focus:ring-4 focus:ring-[#A8C6E7]/50 text-sm shadow-inner transition-all duration-300"
                     autocomplete="off"
                     required
                 >
@@ -177,7 +177,7 @@
 
             const bubble = document.createElement('div');
             bubble.className =
-                'bg-white/90 border border-[#A8C6E7]/50 text-slate-700 p-4 rounded-2xl max-w-lg text-sm leading-relaxed shadow-sm whitespace-pre-wrap';
+                'bg-white/90 border border-[#A8C6E7]/50 text-slate-700 p-4 rounded-2xl max-w-lg text-sm leading-relaxed shadow-xs whitespace-pre-wrap';
 
             const message = document.createElement('span');
             const cursor = document.createElement('span');
@@ -226,7 +226,7 @@
             const bubble = document.createElement('div');
 
             bubble.className =
-                'bg-[#7FA8D6] text-white p-4 rounded-2xl max-w-lg text-sm leading-relaxed shadow-sm';
+                'bg-[#7FA8D6] text-white p-4 rounded-2xl max-w-lg text-sm leading-relaxed shadow-xs';
 
             const message = document.createElement('span');
 
@@ -237,7 +237,7 @@
             const avatar = document.createElement('div');
 
             avatar.className =
-                'h-10 w-10 shrink-0 rounded-full bg-[#FFE08A] text-slate-700 flex items-center justify-center font-bold shadow-sm';
+                'h-10 w-10 shrink-0 rounded-full bg-[#FFE08A] text-slate-700 flex items-center justify-center font-bold shadow-xs';
 
             avatar.textContent = 'U';
 

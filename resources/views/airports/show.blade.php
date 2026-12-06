@@ -14,8 +14,7 @@
         'ogImage' => $semantic['thumbnail'] ?? null,
     ])
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
@@ -41,7 +40,7 @@
     @include('layouts.navbar')
 
     <!-- Main Detail Content dengan Anotasi RDFa (schema.org/Airport) -->
-    <main class="w-full max-w-4xl mx-auto px-4 py-16 flex-grow" vocab="http://schema.org/" typeof="Airport">
+    <main class="w-full max-w-4xl mx-auto px-4 py-16 grow" vocab="http://schema.org/" typeof="Airport">
 
         <!-- Card Utama Detail -->
         <div class="bg-white/80 backdrop-blur-md p-8 rounded-3xl border-2 border-white shadow-xl">
@@ -198,7 +197,7 @@
 
             <!-- Tombol Kembali di Kanan Bawah -->
             <div class="mt-8 pt-6 border-t border-slate-200/60 flex justify-end">
-                <a href="{{ url()->previous() }}" class="inline-flex items-center text-sm font-semibold bg-[#7FA8D6] hover:bg-[#6893c7] text-white px-5 py-2.5 rounded-xl transition shadow-sm gap-2">
+                <a href="{{ url()->previous() }}" class="inline-flex items-center text-sm font-semibold bg-[#7FA8D6] hover:bg-[#6893c7] text-white px-5 py-2.5 rounded-xl transition shadow-xs gap-2">
                     <span>&larr; {{ __('messages.show_btn_back') }}</span>
                 </a>
             </div>
@@ -249,9 +248,8 @@
     @include('layouts.footer')
 
     @if($liveEnabled)
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-    (function () {
+    document.addEventListener('DOMContentLoaded', function () {
         const LIVE_URL = @json(route('airports.live', ['icao' => $liveIcao]));
         const AIRPORT = { lat: @json((float) $airport['latitude_deg']), lng: @json((float) $airport['longitude_deg']), name: @json($airport['name'] ?? '') };
         const REFRESH_MS = 30000;
@@ -469,7 +467,7 @@
         document.addEventListener('visibilitychange', function () {
             if (!document.hidden) refresh();
         });
-    })();
+    });
     </script>
     @endif
 

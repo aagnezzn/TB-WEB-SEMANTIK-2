@@ -6,7 +6,7 @@
     <title>{{ __('messages.cat_phone_title') }}</title>
     @include('layouts.og', ['ogTitle' => __('messages.cat_phone_title'), 'ogDescription' => 'AeroSearch ASEAN: data bandara semantik.'])
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/icon.svg') }}">
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite('resources/css/app.css')
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
         body { font-family: 'Inter', sans-serif; }
@@ -31,7 +31,7 @@
     @include('layouts.navbar')
 
     <!-- Main Content -->
-    <main class="w-full max-w-6xl mx-auto px-6 py-16 flex-grow">
+    <main class="w-full max-w-6xl mx-auto px-6 py-16 grow">
         <!-- Tombol Kembali -->
         <div class="mb-6">
             <a href="{{ route('home') }}" class="inline-flex items-center text-sm font-semibold text-[#7FA8D6] hover:underline">
@@ -73,13 +73,13 @@
                     <div class="pt-4 border-t border-slate-100 flex items-center justify-end">
                         <div class="flex gap-2">
                             @if(!empty($airport['home_link']))
-                                <a href="{{ $airport['home_link'] }}" target="_blank" class="px-3 py-1.5 bg-[#7FA8D6] text-white text-xs font-semibold rounded-xl hover:bg-sky-600 transition-colors shadow-sm">
+                                <a href="{{ $airport['home_link'] }}" target="_blank" class="px-3 py-1.5 bg-[#7FA8D6] text-white text-xs font-semibold rounded-xl hover:bg-sky-600 transition-colors shadow-xs">
                                     {{ __('messages.cat_btn_official_web') }}
                                 </a>
                             @endif
                             
                             @if(!empty($airport['wikipedia_link']))
-                                <a href="{{ $airport['wikipedia_link'] }}" target="_blank" class="px-3 py-1.5 bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-300 transition-colors shadow-sm">
+                                <a href="{{ $airport['wikipedia_link'] }}" target="_blank" class="px-3 py-1.5 bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-300 transition-colors shadow-xs">
                                     {{ __('messages.cat_btn_wikipedia') }}
                                 </a>
                             @endif

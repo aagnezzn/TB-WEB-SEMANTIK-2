@@ -8,9 +8,8 @@
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/icon.svg') }}">
 
     <!-- 1. Tambahkan CSS Leaflet -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
-    {{-- @vite(['resources/css/app.css', 'resources/js/app.js']) --}}
+    @vite('resources/js/app.js')
 
     <style>
         /* Atur tinggi peta supaya muncul di layar */
@@ -42,7 +41,6 @@
     <div id="airport-map"></div>
 
     <!-- 2. Tambahkan JS Leaflet -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script>
         document.addEventListener('DOMContentLoaded', async () => {

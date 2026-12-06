@@ -6,7 +6,7 @@
     <title>{{ __('messages.welcome_page_title') }}</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/icon.svg') }}">
     @include('layouts.og', ['ogTitle' => __('messages.welcome_page_title'), 'ogDescription' => 'Cari dan jelajahi bandara se-ASEAN berbasis data semantik (RDF, SPARQL, DBpedia).'])
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
         body { font-family: 'Inter', sans-serif; }
@@ -25,7 +25,6 @@ body::before {
     mask-image: linear-gradient(to bottom, #000 0%, rgba(0,0,0,.25) 100%);
 }
     </style>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 </head>
 <body class="bg-gradient-to-b from-[#FFF7D6] via-[#FFF2B2]/60 to-[#A8C6E7]/40 min-h-screen flex flex-col relative text-slate-800">
 
@@ -34,7 +33,7 @@ body::before {
 
     <!-- Main Search Area -->
     <main class="w-full flex flex-col justify-center items-center px-4 py-20">
-        <h1 class="text-5xl md:text-6xl font-bold text-[#7FA8D6] mb-4 text-center drop-shadow-sm hover:scale-105 transition-transform duration-500">
+        <h1 class="text-5xl md:text-6xl font-bold text-[#7FA8D6] mb-4 text-center drop-shadow-xs hover:scale-105 transition-transform duration-500">
             {{ __('messages.welcome_hero_title') }}
         </h1>
         <p class="text-lg text-slate-600 mb-8 text-center max-w-2xl">
@@ -51,7 +50,7 @@ body::before {
                 aria-expanded="false"
                 aria-controls="search-suggestions"
                 aria-autocomplete="list"
-                class="w-full px-6 py-4 pr-36 rounded-full border-2 border-white/60 bg-white/80 backdrop-blur-sm focus:outline-none focus:border-[#7FA8D6] focus:ring-4 focus:ring-[#A8C6E7]/50 text-lg shadow-xl transition-all duration-300 group-hover:shadow-2xl"
+                class="w-full px-6 py-4 pr-36 rounded-full border-2 border-white/60 bg-white/80 backdrop-blur-xs focus:outline-hidden focus:border-[#7FA8D6] focus:ring-4 focus:ring-[#A8C6E7]/50 text-lg shadow-xl transition-all duration-300 group-hover:shadow-2xl"
                 placeholder="{{ __('messages.welcome_search_placeholder') }}">
 
             <button type="submit" class="absolute right-2 top-2 bottom-2 bg-[#FFE08A] hover:bg-[#FFF2B2] text-slate-700 font-bold px-8 rounded-full transition-all duration-300 hover:scale-105 hover:shadow-lg active:scale-95">
@@ -83,15 +82,15 @@ body::before {
         <div class="flex flex-wrap justify-center gap-3 mt-6 text-sm items-center">
             <span class="text-slate-500 font-medium py-1">{{ __('messages.welcome_cat_all') }}:</span>
             
-            <a href="{{ route('category.location') }}" class="bg-white/60 border border-[#A8C6E7] text-[#7FA8D6] px-4 py-1.5 rounded-full hover:bg-[#7FA8D6] hover:text-white hover:scale-105 transition-all duration-300 shadow-sm hover:shadow-md">
+            <a href="{{ route('category.location') }}" class="bg-white/60 border border-[#A8C6E7] text-[#7FA8D6] px-4 py-1.5 rounded-full hover:bg-[#7FA8D6] hover:text-white hover:scale-105 transition-all duration-300 shadow-xs hover:shadow-md">
                 {{ __('messages.welcome_cat_location') }}
             </a>
             
-           <a href="{{ route('category.phone') }}" class="bg-white/60 border border-[#A8C6E7] text-[#7FA8D6] px-4 py-1.5 rounded-full hover:bg-[#7FA8D6] hover:text-white hover:scale-105 transition-all duration-300 shadow-sm hover:shadow-md">
+           <a href="{{ route('category.phone') }}" class="bg-white/60 border border-[#A8C6E7] text-[#7FA8D6] px-4 py-1.5 rounded-full hover:bg-[#7FA8D6] hover:text-white hover:scale-105 transition-all duration-300 shadow-xs hover:shadow-md">
                 {{ __('messages.welcome_cat_contact') }}
             </a>
             
-            <a href="{{ route('category.operational') }}" class="bg-white/60 border border-[#A8C6E7] text-[#7FA8D6] px-4 py-1.5 rounded-full hover:bg-[#7FA8D6] hover:text-white hover:scale-105 transition-all duration-300 shadow-sm hover:shadow-md">
+            <a href="{{ route('category.operational') }}" class="bg-white/60 border border-[#A8C6E7] text-[#7FA8D6] px-4 py-1.5 rounded-full hover:bg-[#7FA8D6] hover:text-white hover:scale-105 transition-all duration-300 shadow-xs hover:shadow-md">
                 {{ __('messages.welcome_cat_operational') }}
             </a>
         </div>
@@ -105,7 +104,7 @@ body::before {
                 <h2 class="text-2xl font-bold text-[#7FA8D6]">{!! __('messages.welcome_search_results_for', ['query' => e($search)]) !!}</h2>
                 <p class="text-sm text-slate-500 mt-1">{{ __('messages.welcome_found_airports', ['count' => count($airports)]) }}</p>
             </div>
-            <a href="{{ route('home') }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-white/80 hover:bg-white text-slate-600 rounded-xl text-sm font-semibold border border-slate-200 transition shadow-sm hover:shadow self-start sm:self-auto">
+            <a href="{{ route('home') }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-white/80 hover:bg-white text-slate-600 rounded-xl text-sm font-semibold border border-slate-200 transition shadow-xs hover:shadow self-start sm:self-auto">
                 <span>&larr;</span>
                 <span>{{ __('messages.welcome_clear_search') }}</span>
             </a>
@@ -136,7 +135,7 @@ body::before {
                     </div>
                     
                     <a href="{{ route('airports.show', $airport['ident'] ?? $airport['icao_code'] ?? $airport['iata_code'] ?? $airport['airport_id'] ?? $airport['id'] ?? 0) }}" 
-                    class="px-4 py-3 bg-[#7FA8D6] text-white text-xs font-semibold rounded-xl hover:bg-sky-600 transition-colors shadow-sm inline-flex items-center gap-1.5 self-start">
+                    class="px-4 py-3 bg-[#7FA8D6] text-white text-xs font-semibold rounded-xl hover:bg-sky-600 transition-colors shadow-xs inline-flex items-center gap-1.5 self-start">
                         <span>{{ __('messages.welcome_view_details') }}</span>
                         <span>&rarr;</span>
                         </a>
@@ -199,7 +198,7 @@ body::before {
                             </p>
                         </div>
                         <a href="{{ route('airports.show', $airport['ident'] ?? $airport['icao_code'] ?? $airport['iata_code'] ?? $airport['airport_id'] ?? $airport['id'] ?? 0) }}" 
-                           class="px-4 py-3 bg-[#7FA8D6] text-white text-xs font-semibold rounded-xl hover:bg-sky-600 transition-colors shadow-sm inline-flex items-center gap-1.5 self-start">
+                           class="px-4 py-3 bg-[#7FA8D6] text-white text-xs font-semibold rounded-xl hover:bg-sky-600 transition-colors shadow-xs inline-flex items-center gap-1.5 self-start">
                             <span>{{ __('messages.welcome_view_details') }}</span>
                             <span>&rarr;</span>
                         </a>
@@ -466,7 +465,6 @@ body::before {
     <!-- Footer -->
     @include('layouts.footer')
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 
 <script>
@@ -655,7 +653,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 'inline-block mt-3 px-4 py-2 ' +
                 'bg-[#7FA8D6] hover:bg-[#6893C7] ' +
                 'text-white rounded-xl text-sm font-semibold ' +
-                'transition duration-300 shadow-sm hover:shadow-md';
+                'transition duration-300 shadow-xs hover:shadow-md';
 
             popup.appendChild(profileButton);
         }
@@ -867,7 +865,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     'inline-block mt-3 mr-2 px-3 py-2 ' +
                     'bg-[#7FA8D6] hover:bg-[#6893C7] ' +
                     'text-white rounded-xl text-sm font-semibold ' +
-                    'transition duration-300 shadow-sm hover:shadow-md';
+                    'transition duration-300 shadow-xs hover:shadow-md';
                 card.appendChild(profileButton);
 
             }
@@ -909,7 +907,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     'inline-block mt-3 px-3 py-2 ' +
                     'bg-[#FFE08A] hover:bg-[#FFD66B] ' +
                     'text-slate-700 rounded-xl text-sm font-semibold ' +
-                    'transition duration-300 shadow-sm hover:shadow-md';
+                    'transition duration-300 shadow-xs hover:shadow-md';
                     
                 card.appendChild(navigationButton);
 
@@ -1083,7 +1081,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         fragment.appendChild(document.createTextNode(text.slice(0, index)));
         const mark = document.createElement('strong');
-        mark.className = 'text-[#4A7FB5] bg-[#FFE08A]/50 rounded px-0.5';
+        mark.className = 'text-[#4A7FB5] bg-[#FFE08A]/50 rounded-sm px-0.5';
         mark.textContent = text.slice(index, index + query.length);
         fragment.appendChild(mark);
         fragment.appendChild(document.createTextNode(text.slice(index + query.length)));

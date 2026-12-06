@@ -9,9 +9,8 @@
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/icon.svg') }}">
 
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
@@ -95,7 +94,7 @@
 
             <!-- Panel kiri: pemilihan bandara dan hasil -->
             <section class="space-y-6">
-                <div class="bg-white/80 backdrop-blur rounded-2xl shadow-md p-6">
+                <div class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-md p-6">
 
                     @foreach (['origin' => ['label' => __('messages.dist_origin'), 'color' => '#7FA8D6', 'letter' => 'A'], 'destination' => ['label' => __('messages.dist_destination'), 'color' => '#E0A93B', 'letter' => 'B']] as $role => $picker)
                         <div class="relative" data-picker="{{ $role }}">
@@ -108,7 +107,7 @@
                                 <input id="{{ $role }}-search" type="text" autocomplete="off"
                                        data-role="input"
                                        placeholder="{{ __('messages.dist_search_placeholder') }}"
-                                       class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#7FA8D6]">
+                                       class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-[#7FA8D6]">
                                 <ul data-role="results" role="listbox"
                                     class="hidden absolute z-20 left-0 right-0 mt-1 max-h-72 overflow-y-auto bg-white rounded-xl shadow-lg border border-slate-100"></ul>
                             </div>
@@ -131,7 +130,7 @@
                             <div class="flex justify-center my-3">
                                 <button id="swap-airports" type="button"
                                         title="{{ __('messages.dist_swap') }}" aria-label="{{ __('messages.dist_swap') }}"
-                                        class="w-10 h-10 rounded-full bg-white border border-slate-200 shadow-sm text-[#7FA8D6] hover:bg-[#7FA8D6] hover:text-white transition-colors flex items-center justify-center">
+                                        class="w-10 h-10 rounded-full bg-white border border-slate-200 shadow-xs text-[#7FA8D6] hover:bg-[#7FA8D6] hover:text-white transition-colors flex items-center justify-center">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
                                     </svg>
@@ -146,7 +145,7 @@
                     </div>
                 </div>
 
-                <div class="bg-white/80 backdrop-blur rounded-2xl shadow-md p-6">
+                <div class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-md p-6">
                     <h2 class="text-xl font-bold text-[#7FA8D6] mb-4">{{ __('messages.dist_result_heading') }}</h2>
 
                     <p id="result-status" class="text-sm text-slate-500">{{ __('messages.dist_empty') }}</p>
@@ -198,7 +197,7 @@
             </section>
 
             <!-- Panel kanan: peta -->
-            <section class="map-panel bg-white/80 backdrop-blur rounded-2xl shadow-md overflow-hidden">
+            <section class="map-panel bg-white/80 backdrop-blur-sm rounded-2xl shadow-md overflow-hidden">
                 <div class="px-6 py-4 border-b border-slate-100">
                     <h2 class="font-bold text-[#7FA8D6]">{{ __('messages.dist_map_heading') }}</h2>
                     <p class="text-xs text-slate-500">{{ __('messages.dist_map_sub') }}</p>
@@ -210,7 +209,6 @@
 
     @include('layouts.footer')
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script>
     document.addEventListener('DOMContentLoaded', function () {

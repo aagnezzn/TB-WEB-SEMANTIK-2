@@ -9,9 +9,8 @@
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/icon.svg') }}">
 
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
@@ -91,7 +90,7 @@
                     <div class="flex gap-2">
                         <input type="text" id="origin-search" autocomplete="off"
                             placeholder="{{ __('messages.nav_origin_search_placeholder') }}"
-                            class="flex-1 min-w-0 p-3 rounded-xl border border-[#A8C6E7] bg-white focus:outline-none focus:ring-2 focus:ring-[#7FA8D6]">
+                            class="flex-1 min-w-0 p-3 rounded-xl border border-[#A8C6E7] bg-white focus:outline-hidden focus:ring-2 focus:ring-[#7FA8D6]">
                         <button type="button" id="use-my-location"
                             title="{{ __('messages.nav_use_my_location') }}" aria-label="{{ __('messages.nav_use_my_location') }}"
                             class="shrink-0 w-12 rounded-xl border border-[#A8C6E7] bg-white text-[#4285F4] hover:bg-[#A8C6E7]/20 flex items-center justify-center transition">
@@ -121,7 +120,7 @@
                     <div class="relative">
                         <input type="text" id="airport-search" autocomplete="off"
                             placeholder="{{ __('messages.nav_search_placeholder') }}"
-                            class="w-full p-3 pr-10 rounded-xl border border-[#A8C6E7] bg-white focus:outline-none focus:ring-2 focus:ring-[#7FA8D6]">
+                            class="w-full p-3 pr-10 rounded-xl border border-[#A8C6E7] bg-white focus:outline-hidden focus:ring-2 focus:ring-[#7FA8D6]">
                         <span class="absolute right-4 top-3.5 text-[#7FA8D6]">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
                                 <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
@@ -233,7 +232,6 @@
 
     @include('layouts.footer')
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script>
     document.addEventListener('DOMContentLoaded', function () {

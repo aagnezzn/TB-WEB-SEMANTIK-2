@@ -7,15 +7,17 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Data operasi bandara real-time dari layanan publik tanpa API key:
+ * Data operasi bandara real-time dari layanan publik:
  * - Cuaca bandara (METAR) dari NOAA Aviation Weather Center.
- * - Pesawat di sekitar bandara dari OpenSky Network.
+ * - Pesawat di sekitar bandara dari OpenSky Network (memakai token akun bila dikonfigurasi).
  */
 class LiveAirportService
 {
     private const METAR_URL = 'https://aviationweather.gov/api/data/metar';
 
     private const OPENSKY_URL = 'https://opensky-network.org/api/states/all';
+
+    public function __construct(private OpenSkyTokenProvider $openSky) {}
 
     /**
      * Mencari bandara berdasarkan kode ICAO dari Fuseki, lalu dataset JSON sebagai cadangan.
@@ -42,10 +44,10 @@ class LiveAirportService
      *
      * @return array<string, mixed>|null
      */
-   public function weather(string $icao): ?array
+    public function weather(string $icao): ?array
     {
         return $this->cached('live.metar.'.strtoupper($icao), 300, function () use ($icao): ?array {
-            $response = Http::timeout(8)->withoutVerifying()->acceptJson()->get(self::METAR_URL, [
+            $response = Http::timeout(8)->acceptJson()->get(self::METAR_URL, [
                 'ids' => strtoupper($icao),
                 'format' => 'json',
             ]);
@@ -64,12 +66,12 @@ class LiveAirportService
             $latDelta = $radiusKm / 111.0;
             $lngDelta = $radiusKm / (111.0 * max(0.2, cos(deg2rad($lat))));
 
-            $response = Http::timeout(10)->withoutVerifying()->acceptJson()->get(self::OPENSKY_URL, [
+            $response = $this->openSky->get(self::OPENSKY_URL, [
                 'lamin' => $lat - $latDelta,
                 'lamax' => $lat + $latDelta,
                 'lomin' => $lng - $lngDelta,
                 'lomax' => $lng + $lngDelta,
-            ]);
+            ], 10);
 
             if (! $response->successful()) {
                 return null;

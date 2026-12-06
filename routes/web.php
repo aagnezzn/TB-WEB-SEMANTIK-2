@@ -1,15 +1,14 @@
 <?php
 
-use App\Services\FusekiService;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AirportController;
 use App\Http\Controllers\AirportLiveController;
 use App\Http\Controllers\AirportMapController;
-use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\AirportRecommendationController;
 use App\Http\Controllers\ChatbotController;
-use App\Http\Controllers\NavigationController;
 use App\Http\Controllers\DistanceCalculatorController;
+use App\Http\Controllers\NavigationController;
+use App\Services\FusekiService;
+use Illuminate\Support\Facades\Route;
 
 // Rute Kategori Lokasi
 Route::get('/category/location', [AirportController::class, 'locationCategory'])->name('category.location');
@@ -45,40 +44,42 @@ Route::view('/chatbot', 'chatbot')->name('chatbot');
 // API untuk komunikasi chatbot dengan Laravel dan Fuseki
 Route::post('/chatbot/send', [
     ChatbotController::class,
-    'chat'
+    'chat',
 ])->name('chatbot.send');
 
-// Rute Tes Fuseki (Bawaan)
-Route::get('/test-fuseki', function (FusekiService $fuseki) {
-    $query = <<<'SPARQL'
-PREFIX af: <https://aerofind.example/id/>
-PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+// Rute Tes Koneksi Fuseki (hanya untuk environment local)
+if (app()->isLocal()) {
+    Route::get('/test-fuseki', function (FusekiService $fuseki) {
+        $query = <<<'SPARQL'
+    PREFIX af: <https://aerofind.example/id/>
+    PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-SELECT ?airport ?name
-WHERE {
-    ?airport a af:Airport ;
-             rdfs:label ?name .
-}
-LIMIT 10
-SPARQL;
-
-    try {
-        $result = $fuseki->select($query);
-
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Laravel successfully connected to Fuseki.',
-            'data' => $result['results']['bindings'] ?? [],
-        ]);
-    } catch (\Throwable $e) {
-        report($e);
-
-        return response()->json([
-            'status' => 'error',
-            'message' => 'Query to Fuseki failed.',
-        ], 500);
+    SELECT ?airport ?name
+    WHERE {
+        ?airport a af:Airport ;
+                 rdfs:label ?name .
     }
-});
+    LIMIT 10
+    SPARQL;
+
+        try {
+            $result = $fuseki->select($query);
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Laravel successfully connected to Fuseki.',
+                'data' => $result['results']['bindings'] ?? [],
+            ]);
+        } catch (Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Query to Fuseki failed.',
+            ], 500);
+        }
+    });
+}
 
 // Rute untuk Rekomendasi Bandara Terdekat
 Route::get(
@@ -89,13 +90,13 @@ Route::get(
 // Rute untuk daftar bandara untuk peta
 Route::get('/api/airports', [
     AirportMapController::class,
-    'index'
+    'index',
 ]);
 
 // Rute untuk Rekomendasi Bandara Terdekat (versi lengkap)
 Route::get('/api/regions', [
     AirportMapController::class,
-    'regions'
+    'regions',
 ]);
 
 // Rute untuk Navigasi Bandara
@@ -118,9 +119,10 @@ Route::get('/api/airports/last-flight', [DistanceCalculatorController::class, 'l
 
 // Rute Pergantian Bahasa
 Route::get('/lang/{locale}', function (string $locale) {
-    if (!in_array($locale, ['id', 'en'], true)) {
+    if (! in_array($locale, ['id', 'en'], true)) {
         abort(400);
     }
     session(['locale' => $locale]);
+
     return redirect()->back(fallback: '/');
 })->name('lang.switch');

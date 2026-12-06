@@ -6,7 +6,7 @@
     <title>{{ __('messages.directory_page_title') }}</title>
     @include('layouts.og', ['ogTitle' => __('messages.directory_page_title'), 'ogDescription' => 'AeroSearch ASEAN: data bandara semantik.'])
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/icon.svg') }}">
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite('resources/css/app.css')
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
         body { font-family: 'Inter', sans-serif; }
@@ -40,7 +40,7 @@
     $keep = array_filter(['country' => $country, 'q' => $q, 'sort' => $sort !== 'name' ? $sort : null]);
 @endphp
 
-<main class="w-full max-w-6xl mx-auto px-4 py-12 flex-grow">
+<main class="w-full max-w-6xl mx-auto px-4 py-12 grow">
 
     <div class="mb-8">
         <h1 class="text-3xl md:text-4xl font-bold text-[#7FA8D6]">{{ __('messages.directory_heading') }}</h1>
@@ -82,22 +82,22 @@
                 <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
             </svg>
             <input type="text" name="q" value="{{ $q }}" placeholder="{{ __('messages.directory_search_placeholder') }}"
-                   class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-[#A8C6E7] bg-white focus:outline-none focus:ring-2 focus:ring-[#7FA8D6]">
+                   class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-[#A8C6E7] bg-white focus:outline-hidden focus:ring-2 focus:ring-[#7FA8D6]">
         </div>
 
-        <select name="country" class="lg:w-52 px-3 py-2.5 rounded-xl border border-[#A8C6E7] bg-white focus:outline-none focus:ring-2 focus:ring-[#7FA8D6]">
+        <select name="country" class="lg:w-52 px-3 py-2.5 rounded-xl border border-[#A8C6E7] bg-white focus:outline-hidden focus:ring-2 focus:ring-[#7FA8D6]">
             <option value="">{{ __('messages.directory_all_countries') }}</option>
             @foreach($countries as $c)
                 <option value="{{ $c }}" @selected($country === $c)>{{ $c }}</option>
             @endforeach
         </select>
 
-        <select name="sort" class="lg:w-48 px-3 py-2.5 rounded-xl border border-[#A8C6E7] bg-white focus:outline-none focus:ring-2 focus:ring-[#7FA8D6]">
+        <select name="sort" class="lg:w-48 px-3 py-2.5 rounded-xl border border-[#A8C6E7] bg-white focus:outline-hidden focus:ring-2 focus:ring-[#7FA8D6]">
             <option value="name" @selected($sort === 'name')>{{ __('messages.directory_sort_name') }}</option>
             <option value="elevation" @selected($sort === 'elevation')>{{ __('messages.directory_sort_elevation') }}</option>
         </select>
 
-        <button type="submit" class="px-6 py-2.5 bg-[#7FA8D6] hover:bg-[#6893C7] text-white font-semibold rounded-xl transition shadow-sm">
+        <button type="submit" class="px-6 py-2.5 bg-[#7FA8D6] hover:bg-[#6893C7] text-white font-semibold rounded-xl transition shadow-xs">
             {{ __('messages.directory_btn_apply') }}
         </button>
 
@@ -170,7 +170,7 @@
                 </div>
 
                 <a href="{{ route('airports.show', $airport['airport_id']) }}"
-                   class="mt-5 self-start inline-flex items-center gap-1.5 px-4 py-2 bg-[#7FA8D6] hover:bg-[#6893C7] text-white text-xs font-semibold rounded-xl transition shadow-sm">
+                   class="mt-5 self-start inline-flex items-center gap-1.5 px-4 py-2 bg-[#7FA8D6] hover:bg-[#6893C7] text-white text-xs font-semibold rounded-xl transition shadow-xs">
                  View Details
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                 </a>

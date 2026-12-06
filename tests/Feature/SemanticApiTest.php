@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -78,6 +79,26 @@ class SemanticApiTest extends TestCase
             ->assertJsonPath('weather.flight_category', 'VFR')
             ->assertJsonPath('traffic.counts.total', 1)
             ->assertJsonPath('traffic.counts.arriving', 1);
+    }
+
+    public function test_live_traffic_uses_opensky_account_token_when_configured(): void
+    {
+        config([
+            'services.opensky.client_id' => 'test-client',
+            'services.opensky.client_secret' => 'test-secret',
+        ]);
+
+        Http::fake([
+            'auth.opensky-network.org/*' => Http::response(['access_token' => 'token-abc', 'expires_in' => 1800]),
+            'aviationweather.gov/*' => Http::response([]),
+            'opensky-network.org/api/states/*' => Http::response(['states' => []]),
+            '*' => Http::response('down', 500),
+        ]);
+
+        $this->getJson('/api/airports/WIII/live')->assertOk();
+
+        Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/api/states/all')
+            && $request->hasHeader('Authorization', 'Bearer token-abc'));
     }
 
     public function test_live_endpoint_rejects_unknown_or_invalid_codes(): void

@@ -6,7 +6,7 @@
     <title>{{ __('messages.cat_location_title') }}</title>
     @include('layouts.og', ['ogTitle' => __('messages.cat_location_title'), 'ogDescription' => 'AeroSearch ASEAN: data bandara semantik.'])
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/icon.svg') }}">
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite('resources/css/app.css')
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
         body { font-family: 'Inter', sans-serif; }
@@ -31,7 +31,7 @@
     @include('layouts.navbar')
 
     <!-- Main Content -->
-    <main class="w-full max-w-5xl mx-auto px-6 py-16 flex-grow">
+    <main class="w-full max-w-5xl mx-auto px-6 py-16 grow">
         <!-- Tombol Kembali -->
         <div class="mb-6">
             <a href="{{ route('home') }}" class="inline-flex items-center text-sm font-semibold text-[#7FA8D6] hover:underline">

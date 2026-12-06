@@ -17,7 +17,7 @@
         @if(request()->routeIs('chatbot'))
             <!-- Special button when on Chatbot page -->
             <a href="{{ route('home') }}"
-               class="bg-white/80 hover:bg-white text-[#7FA8D6] px-5 py-2 rounded-full font-semibold text-sm transition-all duration-300 shadow-sm hover:shadow-md flex items-center gap-2">
+               class="bg-white/80 hover:bg-white text-[#7FA8D6] px-5 py-2 rounded-full font-semibold text-sm transition-all duration-300 shadow-xs hover:shadow-md flex items-center gap-2">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
@@ -34,11 +34,11 @@
         <!-- Language Switcher ID / EN -->
         <div class="flex items-center gap-1 ml-2 bg-white/20 rounded-full p-1">
             <a href="{{ route('lang.switch', 'id') }}"
-               class="px-3 py-1 rounded-full text-sm font-bold transition-all duration-200 {{ app()->getLocale() === 'id' ? 'bg-[#FFE08A] text-slate-700 shadow-sm' : 'text-white hover:bg-white/20' }}">
+               class="px-3 py-1 rounded-full text-sm font-bold transition-all duration-200 {{ app()->getLocale() === 'id' ? 'bg-[#FFE08A] text-slate-700 shadow-xs' : 'text-white hover:bg-white/20' }}">
                 ID
             </a>
             <a href="{{ route('lang.switch', 'en') }}"
-               class="px-3 py-1 rounded-full text-sm font-bold transition-all duration-200 {{ app()->getLocale() === 'en' ? 'bg-[#FFE08A] text-slate-700 shadow-sm' : 'text-white hover:bg-white/20' }}">
+               class="px-3 py-1 rounded-full text-sm font-bold transition-all duration-200 {{ app()->getLocale() === 'en' ? 'bg-[#FFE08A] text-slate-700 shadow-xs' : 'text-white hover:bg-white/20' }}">
                 EN
             </a>
         </div>

@@ -3,9 +3,7 @@
 namespace App\Services;
 
 use Carbon\CarbonImmutable;
-use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
@@ -17,8 +15,6 @@ use Throwable;
  */
 class FlightHistoryService
 {
-    public const TOKEN_URL = 'https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token';
-
     public const DEPARTURES_URL = 'https://opensky-network.org/api/flights/departure';
 
     /** Lebar satu jendela kueri dalam hari (batas maksimal API OpenSky). */
@@ -33,9 +29,9 @@ class FlightHistoryService
 
     public const STATUS_UNAVAILABLE = 'unavailable';
 
-    private const TOKEN_CACHE_KEY = 'opensky.token';
-
     private const COOLDOWN_CACHE_KEY = 'opensky.flights.cooldown';
+
+    public function __construct(private OpenSkyTokenProvider $openSky) {}
 
     /**
      * @return array{status: string, flight: array{callsign: ?string, icao24: ?string, departed_at: string, arrived_at: string, duration_minutes: int}|null}
@@ -144,12 +140,11 @@ class FlightHistoryService
         }
 
         try {
-            $response = $this->request($airportIcao, $begin, $end);
-
-            if ($response->status() === 401 && $this->hasCredentials()) {
-                Cache::forget(self::TOKEN_CACHE_KEY);
-                $response = $this->request($airportIcao, $begin, $end);
-            }
+            $response = $this->openSky->get(self::DEPARTURES_URL, [
+                'airport' => $airportIcao,
+                'begin' => $begin,
+                'end' => $end,
+            ]);
         } catch (Throwable $e) {
             report($e);
             Cache::put(self::COOLDOWN_CACHE_KEY, true, 120);
@@ -171,58 +166,5 @@ class FlightHistoryService
         Cache::put($cacheKey, $departures, now()->addDays(7));
 
         return $departures;
-    }
-
-    private function request(string $airportIcao, int $begin, int $end): Response
-    {
-        $request = Http::timeout(15)->acceptJson();
-
-        $token = $this->accessToken();
-        if ($token !== null) {
-            $request = $request->withToken($token);
-        }
-
-        return $request->get(self::DEPARTURES_URL, [
-            'airport' => $airportIcao,
-            'begin' => $begin,
-            'end' => $end,
-        ]);
-    }
-
-    /**
-     * Token OAuth2 (client credentials). Tanpa kredensial, permintaan dikirim anonim
-     * dengan kuota yang jauh lebih kecil.
-     */
-    private function accessToken(): ?string
-    {
-        if (! $this->hasCredentials()) {
-            return null;
-        }
-
-        $cached = Cache::get(self::TOKEN_CACHE_KEY);
-        if (is_string($cached) && $cached !== '') {
-            return $cached;
-        }
-
-        $response = Http::timeout(15)->asForm()->post(self::TOKEN_URL, [
-            'grant_type' => 'client_credentials',
-            'client_id' => config('services.opensky.client_id'),
-            'client_secret' => config('services.opensky.client_secret'),
-        ]);
-
-        $token = $response->json('access_token');
-        if (! $response->successful() || ! is_string($token)) {
-            return null;
-        }
-
-        $expiresIn = (int) ($response->json('expires_in') ?? 1800);
-        Cache::put(self::TOKEN_CACHE_KEY, $token, max(60, $expiresIn - 60));
-
-        return $token;
-    }
-
-    private function hasCredentials(): bool
-    {
-        return filled(config('services.opensky.client_id')) && filled(config('services.opensky.client_secret'));
     }
 }
