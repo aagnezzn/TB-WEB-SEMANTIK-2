@@ -9,6 +9,7 @@ use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\AirportRecommendationController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\NavigationController;
+use App\Http\Controllers\DistanceCalculatorController;
 
 // Rute Kategori Lokasi
 Route::get('/category/location', [AirportController::class, 'locationCategory'])->name('category.location');
@@ -100,6 +101,15 @@ Route::get('/api/regions', [
 // Rute untuk Navigasi Bandara
 Route::get('/navigasi', [NavigationController::class, 'index'])
     ->name('navigation.index');
+
+// Rute Kalkulator Jarak Terbang antar-bandara
+Route::get('/kalkulator-jarak', [DistanceCalculatorController::class, 'index'])
+    ->name('distance.index');
+
+// API jarak great-circle antar-bandara
+Route::get('/api/airports/distance', [DistanceCalculatorController::class, 'calculate'])
+    ->middleware('throttle:120,1')
+    ->name('airports.distance');
 
 // Rute Pergantian Bahasa
 Route::get('/lang/{locale}', function (string $locale) {

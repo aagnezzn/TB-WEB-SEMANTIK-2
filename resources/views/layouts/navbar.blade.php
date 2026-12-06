@@ -28,6 +28,7 @@
             <a href="{{ route('home') }}" class="hover:text-[#FFE08A] hover:-translate-y-1 transition-all duration-300">{{ __('messages.navbar_home') }}</a>
             <a href="{{ route('navigation.index') }}" class="hover:text-[#FFE08A] hover:-translate-y-1 transition-all duration-300">{{ __('messages.navbar_map') }}</a>
             <a href="{{ route('airports.directory') }}" class="hover:text-[#FFE08A] hover:-translate-y-1 transition-all duration-300">{{ __('messages.navbar_directory') }}</a>
+            <a href="{{ route('distance.index') }}" class="hover:text-[#FFE08A] hover:-translate-y-1 transition-all duration-300">{{ __('messages.navbar_distance') }}</a>
         @endif
 
         <!-- Language Switcher ID / EN -->
