@@ -92,12 +92,12 @@ class AirportLocalTimeService
     }
 
     /**
-     * Ringkasan waktu lokal bandara untuk ditampilkan di halaman detail.
+     * Identitas zona waktu bandara (tanpa jam saat ini).
      *
      * @param  array<string, mixed>  $airport
-     * @return array{timezone: string, abbreviation: string, utc_offset: string, utc_offset_minutes: int, local_time: string, local_date: string, sunrise: ?string, sunset: ?string, sunrise_ts: ?int, sunset_ts: ?int, day_length: ?string, is_daytime: ?bool}|null
+     * @return array{timezone: string, abbreviation: string, utc_offset: string, utc_offset_minutes: int}|null
      */
-    public function describe(array $airport, ?DateTimeImmutable $now = null): ?array
+    public function zoneInfo(array $airport, ?DateTimeImmutable $at = null): ?array
     {
         $timezoneName = $this->timezoneFor($airport);
 
@@ -105,20 +105,38 @@ class AirportLocalTimeService
             return null;
         }
 
-        $timezone = new DateTimeZone($timezoneName);
-        $localNow = ($now ?? new DateTimeImmutable)->setTimezone($timezone);
-        $offsetMinutes = intdiv($localNow->getOffset(), 60);
-
-        $sun = $this->sunTimes($airport, $localNow);
+        $offsetMinutes = intdiv(($at ?? new DateTimeImmutable)->setTimezone(new DateTimeZone($timezoneName))->getOffset(), 60);
 
         return [
             'timezone' => $timezoneName,
             'abbreviation' => self::INDONESIA_ABBREVIATIONS[$timezoneName] ?? $this->formatOffset($offsetMinutes),
             'utc_offset' => $this->formatOffset($offsetMinutes),
             'utc_offset_minutes' => $offsetMinutes,
+        ];
+    }
+
+    /**
+     * Ringkasan waktu lokal bandara untuk ditampilkan di halaman detail.
+     *
+     * @param  array<string, mixed>  $airport
+     * @return array{timezone: string, abbreviation: string, utc_offset: string, utc_offset_minutes: int, local_time: string, local_date: string, sunrise: ?string, sunset: ?string, sunrise_ts: ?int, sunset_ts: ?int, day_length: ?string, is_daytime: ?bool}|null
+     */
+    public function describe(array $airport, ?DateTimeImmutable $now = null): ?array
+    {
+        $now ??= new DateTimeImmutable;
+        $zone = $this->zoneInfo($airport, $now);
+
+        if ($zone === null) {
+            return null;
+        }
+
+        $localNow = $now->setTimezone(new DateTimeZone($zone['timezone']));
+
+        return [
+            ...$zone,
             'local_time' => $localNow->format('H:i'),
             'local_date' => $localNow->format('Y-m-d'),
-            ...$sun,
+            ...$this->sunTimes($airport, $localNow),
         ];
     }
 

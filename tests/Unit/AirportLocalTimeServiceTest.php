@@ -75,6 +75,16 @@ class AirportLocalTimeServiceTest extends TestCase
         $this->assertFalse($result['is_daytime']);
     }
 
+    public function test_zone_info_has_no_clock_fields(): void
+    {
+        $zone = (new AirportLocalTimeService)->zoneInfo(['iso_region' => 'ID-PP']);
+
+        $this->assertSame(
+            ['timezone' => 'Asia/Jayapura', 'abbreviation' => 'WIT', 'utc_offset' => 'UTC+9', 'utc_offset_minutes' => 540],
+            $zone
+        );
+    }
+
     public function test_without_coordinates_skips_sun_times(): void
     {
         $result = (new AirportLocalTimeService)->describe(['iso_region' => 'TH-10']);

@@ -49,6 +49,9 @@ class DistanceCalculatorController extends Controller
             'from' => $from,
             'to' => $to,
             ...FlightDistanceService::calculate($from, $to),
+            'time_difference_minutes' => $from['utc_offset_minutes'] !== null && $to['utc_offset_minutes'] !== null
+                ? $to['utc_offset_minutes'] - $from['utc_offset_minutes']
+                : null,
         ]);
     }
 

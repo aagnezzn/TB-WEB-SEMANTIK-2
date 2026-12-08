@@ -186,6 +186,48 @@
                             </div>
                         </div>
 
+                        <!-- Perencana Waktu Tiba -->
+                        <div id="arrival-planner" class="hidden mt-4 rounded-xl border border-slate-200 bg-white p-4">
+                            <h3 class="text-sm font-bold text-slate-700">{{ __('messages.plan_title') }}</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">{{ __('messages.plan_subtitle') }}</p>
+
+                            <div class="mt-3 flex flex-wrap items-end gap-2">
+                                <label class="flex flex-col text-xs text-slate-500 gap-1">
+                                    {{ __('messages.plan_depart_date') }}
+                                    <input id="plan-date" type="date" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm text-slate-700 focus:outline-none focus:border-[#7FA8D6]">
+                                </label>
+                                <label class="flex flex-col text-xs text-slate-500 gap-1">
+                                    <span>{{ __('messages.plan_depart_time') }} (<span id="plan-origin-abbr">-</span>)</span>
+                                    <input id="plan-time" type="time" step="300" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm text-slate-700 focus:outline-none focus:border-[#7FA8D6]">
+                                </label>
+                                <button id="plan-now" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:border-[#7FA8D6] hover:text-[#7FA8D6]">{{ __('messages.plan_now') }}</button>
+                            </div>
+
+                            <div class="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                                <div class="rounded-xl bg-[#7FA8D6]/10 border border-[#7FA8D6]/30 p-3">
+                                    <p class="text-[11px] font-semibold uppercase tracking-wide text-[#5f8fc4]">{{ __('messages.plan_depart') }} · <span id="plan-origin-code">A</span></p>
+                                    <p class="text-2xl font-bold text-slate-800 tabular-nums"><span id="plan-depart-time">-</span> <span id="plan-depart-abbr" class="text-xs font-semibold text-[#5f8fc4]"></span></p>
+                                    <p id="plan-depart-date" class="text-xs text-slate-500"></p>
+                                </div>
+
+                                <div class="text-center px-1">
+                                    <p id="plan-duration" class="text-xs font-semibold text-slate-600 whitespace-nowrap">-</p>
+                                    <p class="text-slate-400 text-lg leading-none">&rarr;</p>
+                                    <p id="plan-duration-kind" class="text-[10px] text-slate-400 whitespace-nowrap"></p>
+                                </div>
+
+                                <div class="rounded-xl bg-[#E0A93B]/10 border border-[#E0A93B]/30 p-3">
+                                    <p class="text-[11px] font-semibold uppercase tracking-wide text-[#b9861f]">{{ __('messages.plan_arrive') }} · <span id="plan-destination-code">B</span></p>
+                                    <p class="text-2xl font-bold text-slate-800 tabular-nums"><span id="plan-arrive-time">-</span> <span id="plan-arrive-abbr" class="text-xs font-semibold text-[#b9861f]"></span></p>
+                                    <p class="text-xs text-slate-500"><span id="plan-arrive-date"></span> <span id="plan-day-shift" class="hidden ml-1 px-1.5 py-0.5 rounded bg-[#E0A93B]/20 text-[#b9861f] font-semibold"></span></p>
+                                </div>
+                            </div>
+
+                            <p id="plan-zone-diff" class="text-xs font-semibold text-slate-600 mt-3"></p>
+                            <p id="plan-origin-clock" class="text-xs text-slate-500 mt-0.5"></p>
+                            <p class="text-[11px] text-slate-400 mt-2 leading-snug">{{ __('messages.plan_note') }}</p>
+                        </div>
+
                         <div class="flex flex-wrap gap-2 mt-4">
                             <a id="origin-detail" href="#" class="px-4 py-2 rounded-full border border-slate-200 bg-white text-sm font-semibold text-slate-600 hover:border-[#7FA8D6]">A · {{ __('messages.dist_view_detail') }}</a>
                             <a id="destination-detail" href="#" class="px-4 py-2 rounded-full border border-slate-200 bg-white text-sm font-semibold text-slate-600 hover:border-[#E0A93B]">B · {{ __('messages.dist_view_detail') }}</a>
@@ -239,6 +281,11 @@
             hr: @json(__('messages.dist_unit_hr')),
             min: @json(__('messages.dist_unit_min')),
             compass: @json(explode(',', __('messages.dist_compass'))),
+            planSameZone: @json(__('messages.plan_same_zone')),
+            planAhead: @json(__('messages.plan_zone_ahead')),
+            planBehind: @json(__('messages.plan_zone_behind')),
+            planOriginClock: @json(__('messages.plan_origin_clock')),
+            planNextDay: @json(__('messages.plan_day_shift')),
         };
 
         const compassCodes = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -594,6 +641,8 @@
         }
 
         function renderResult(result) {
+            planner.from = result.from;
+            planner.to = result.to;
             document.getElementById('result-km').textContent = numberFormat.format(result.distance_km);
             document.getElementById('result-nm').textContent = numberFormat.format(result.distance_nm);
             document.getElementById('result-mi').textContent = numberFormat.format(result.distance_mi);
@@ -642,7 +691,130 @@
             timeSource.textContent = source;
             timeSecondary.textContent = secondary ?? '';
             timeSecondary.classList.toggle('hidden', !secondary);
+
+            planner.minutes = minutes;
+            planner.actual = actual;
+            renderPlanner();
         }
+
+        // =====================================
+        // PERENCANA WAKTU TIBA
+        // Jam berangkat = waktu lokal bandara A; jam tiba = waktu lokal bandara B.
+        // Negara ASEAN tidak memakai DST, jadi selisih UTC tiap bandara tetap.
+        // =====================================
+
+        const planner = { from: null, to: null, minutes: null, actual: false };
+        const plannerBox = document.getElementById('arrival-planner');
+        const planDateInput = document.getElementById('plan-date');
+        const planTimeInput = document.getElementById('plan-time');
+        const planDayFormat = new Intl.DateTimeFormat(document.documentElement.lang === 'id' ? 'id-ID' : 'en-GB', {
+            weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+        });
+        const MINUTE_MS = 60000;
+        const DAY_MS = 86400000;
+
+        function pad(value) {
+            return String(value).padStart(2, '0');
+        }
+
+        function compactDuration(totalMinutes) {
+            const hours = Math.floor(totalMinutes / 60);
+            const minutes = totalMinutes % 60;
+            const parts = [];
+            if (hours > 0) parts.push(`${hours} ${text.hr}`);
+            if (minutes > 0 || hours === 0) parts.push(`${minutes} ${text.min}`);
+            return parts.join(' ');
+        }
+
+        // Jam dinding di zona dengan selisih UTC tertentu, dibaca lewat getter UTC.
+        function wallClock(utcMs, offsetMinutes) {
+            const shifted = new Date(utcMs + offsetMinutes * MINUTE_MS);
+
+            return {
+                time: `${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}`,
+                date: planDayFormat.format(shifted),
+                day: Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate()),
+            };
+        }
+
+        function cityOf(airport) {
+            return airport.municipality || airport.name;
+        }
+
+        function setPlannerToNow() {
+            if (!planner.from || planner.from.utc_offset_minutes === null) {
+                return;
+            }
+
+            // Waktu sekarang di bandara A, dibulatkan ke 30 menit berikutnya.
+            const step = 30 * MINUTE_MS;
+            const local = new Date(Math.ceil((Date.now() + planner.from.utc_offset_minutes * MINUTE_MS) / step) * step);
+
+            planDateInput.value = `${local.getUTCFullYear()}-${pad(local.getUTCMonth() + 1)}-${pad(local.getUTCDate())}`;
+            planTimeInput.value = `${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`;
+        }
+
+        function renderPlanner() {
+            const { from, to, minutes } = planner;
+            const ready = from && to && minutes !== null
+                && from.utc_offset_minutes !== null && to.utc_offset_minutes !== null;
+
+            plannerBox.classList.toggle('hidden', !ready);
+            if (!ready) {
+                return;
+            }
+
+            if (!planDateInput.value || !planTimeInput.value) {
+                setPlannerToNow();
+            }
+
+            const [year, month, day] = planDateInput.value.split('-').map(Number);
+            const [hour, minute] = planTimeInput.value.split(':').map(Number);
+            if ([year, month, day, hour, minute].some(Number.isNaN)) {
+                return;
+            }
+
+            const departUtc = Date.UTC(year, month - 1, day, hour, minute) - from.utc_offset_minutes * MINUTE_MS;
+            const arriveUtc = departUtc + minutes * MINUTE_MS;
+            const depart = wallClock(departUtc, from.utc_offset_minutes);
+            const arrive = wallClock(arriveUtc, to.utc_offset_minutes);
+            const dayShift = Math.round((arrive.day - depart.day) / DAY_MS);
+
+            document.getElementById('plan-origin-abbr').textContent = from.tz_abbr;
+            document.getElementById('plan-origin-code').textContent = airportCode(from);
+            document.getElementById('plan-destination-code').textContent = airportCode(to);
+            document.getElementById('plan-depart-time').textContent = depart.time;
+            document.getElementById('plan-depart-abbr').textContent = from.tz_abbr;
+            document.getElementById('plan-depart-date').textContent = depart.date;
+            document.getElementById('plan-arrive-time').textContent = arrive.time;
+            document.getElementById('plan-arrive-abbr').textContent = to.tz_abbr;
+            document.getElementById('plan-arrive-date').textContent = arrive.date;
+            document.getElementById('plan-duration').textContent = compactDuration(minutes);
+            document.getElementById('plan-duration-kind').textContent = planner.actual ? text.badgeActual : text.badgeEstimate;
+
+            const shiftBadge = document.getElementById('plan-day-shift');
+            shiftBadge.textContent = text.planNextDay.replace(':n', (dayShift > 0 ? '+' : '') + dayShift);
+            shiftBadge.classList.toggle('hidden', dayShift === 0);
+
+            const zoneDiff = to.utc_offset_minutes - from.utc_offset_minutes;
+            const zoneTemplate = zoneDiff === 0 ? text.planSameZone : (zoneDiff > 0 ? text.planAhead : text.planBehind);
+            document.getElementById('plan-zone-diff').textContent = zoneTemplate
+                .replace(':to', cityOf(to))
+                .replace(':from', cityOf(from))
+                .replace(':diff', compactDuration(Math.abs(zoneDiff)));
+
+            const originAtArrival = wallClock(arriveUtc, from.utc_offset_minutes);
+            document.getElementById('plan-origin-clock').textContent = zoneDiff === 0
+                ? ''
+                : text.planOriginClock.replace(':city', cityOf(from)).replace(':time', `${originAtArrival.time} ${from.tz_abbr}`);
+        }
+
+        planDateInput.addEventListener('input', renderPlanner);
+        planTimeInput.addEventListener('input', renderPlanner);
+        document.getElementById('plan-now').addEventListener('click', () => {
+            setPlannerToNow();
+            renderPlanner();
+        });
 
         async function loadLastFlight(requestId, result) {
             let payload = { status: 'unavailable' };

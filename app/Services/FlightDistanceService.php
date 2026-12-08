@@ -25,12 +25,16 @@ class FlightDistanceService
     /** @var list<array<string, mixed>>|null */
     private ?array $airportsCache = null;
 
-    public function __construct(private FusekiService $fuseki) {}
+    public function __construct(
+        private FusekiService $fuseki,
+        private AirportLocalTimeService $localTime,
+    ) {}
 
     /**
      * Daftar ringkas bandara yang memiliki koordinat, diurutkan menurut nama.
+     * Zona waktu disertakan untuk perencana waktu tiba (ASEAN tanpa DST, jadi selisih UTC tetap).
      *
-     * @return list<array{id: string, name: string, iata: ?string, icao: ?string, municipality: ?string, country: ?string, lat: float, lng: float, elevation_ft: int|float|null}>
+     * @return list<array{id: string, name: string, iata: ?string, icao: ?string, municipality: ?string, country: ?string, lat: float, lng: float, elevation_ft: int|float|null, timezone: ?string, tz_abbr: ?string, utc_offset_minutes: ?int}>
      */
     public function airports(): array
     {
@@ -48,6 +52,8 @@ class FlightDistanceService
                 continue;
             }
 
+            $zone = $this->localTime->zoneInfo($airport);
+
             $airports[] = [
                 'id' => (string) $airport['airport_id'],
                 'name' => (string) ($airport['name'] ?? $airport['airport_id']),
@@ -58,6 +64,9 @@ class FlightDistanceService
                 'lat' => (float) $airport['latitude_deg'],
                 'lng' => (float) $airport['longitude_deg'],
                 'elevation_ft' => $airport['elevation_ft'] ?? null,
+                'timezone' => $zone['timezone'] ?? null,
+                'tz_abbr' => $zone['abbreviation'] ?? null,
+                'utc_offset_minutes' => $zone['utc_offset_minutes'] ?? null,
             ];
         }
 

@@ -34,6 +34,30 @@ class DistanceCalculatorTest extends TestCase
             ]);
     }
 
+    public function test_distance_api_includes_time_zones_for_arrival_planner(): void
+    {
+        $this->getJson('/api/airports/distance?from=APT-0121&to=APT-0024')
+            ->assertOk()
+            ->assertJsonPath('from.timezone', 'Asia/Jakarta')
+            ->assertJsonPath('from.tz_abbr', 'WIB')
+            ->assertJsonPath('from.utc_offset_minutes', 420)
+            ->assertJsonPath('to.timezone', 'Asia/Makassar')
+            ->assertJsonPath('to.tz_abbr', 'WITA')
+            ->assertJsonPath('time_difference_minutes', 60);
+
+        $this->getJson('/api/airports/distance?from=APT-0270&to=APT-0121')
+            ->assertOk()
+            ->assertJsonPath('time_difference_minutes', -60);
+    }
+
+    public function test_distance_page_shows_arrival_planner(): void
+    {
+        $this->get('/kalkulator-jarak')
+            ->assertOk()
+            ->assertSee('id="arrival-planner"', false)
+            ->assertSee('"tz_abbr":"WIB"', false);
+    }
+
     public function test_distance_api_is_case_insensitive_for_airport_ids(): void
     {
         $this->getJson('/api/airports/distance?from=apt-0121&to=apt-0270')
