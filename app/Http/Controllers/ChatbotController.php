@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Region;
 use App\Services\AirportRecommendationService;
 use App\Services\ChatbotNlpService;
+use App\Services\ChatbotTravelService;
 use App\Services\FusekiService;
 use App\Services\IslandResolver;
+use App\Services\ProvinceResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -18,15 +20,21 @@ class ChatbotController extends Controller
     protected AirportRecommendationService $recommendation;
     protected FusekiService $fuseki;
     protected ChatbotNlpService $nlp;
+    protected ChatbotTravelService $travel;
+    protected ProvinceResolver $provinces;
 
     public function __construct(
         AirportRecommendationService $recommendation,
         FusekiService $fuseki,
-        ChatbotNlpService $nlp
+        ChatbotNlpService $nlp,
+        ChatbotTravelService $travel,
+        ProvinceResolver $provinces
     ) {
         $this->recommendation = $recommendation;
         $this->fuseki = $fuseki;
         $this->nlp = $nlp;
+        $this->travel = $travel;
+        $this->provinces = $provinces;
     }
 
     /**
@@ -64,7 +72,30 @@ class ChatbotController extends Controller
 
             /*
             |--------------------------------------------------------------------------
-            | 0. BANDARA BERDASARKAN PULAU (seluruh ASEAN)
+            | 0a. JARAK, LAMA TERBANG, JAM TIBA, WAKTU LOKAL & SELISIH ZONA WAKTU
+            |--------------------------------------------------------------------------
+            */
+            $travelReply = $this->travel->reply($message);
+            if ($travelReply !== null) {
+                return response()->json(['reply' => $travelReply]);
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | 0b. BANDARA DI SEBUAH PROVINSI / NEGARA BAGIAN (eksplisit: "provinsi X")
+            |--------------------------------------------------------------------------
+            */
+            $province = $this->provinces->extract($normalized);
+            $isProvinceListing = $province !== null && $this->isProvinceListing($normalized, $containsAny);
+            if ($isProvinceListing && $province['explicit']) {
+                return response()->json([
+                    'reply' => $this->searchByProvince($province)
+                ]);
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | 0c. BANDARA BERDASARKAN PULAU (seluruh ASEAN)
             |--------------------------------------------------------------------------
             */
             $islandIndex = $this->islandIndex();
@@ -72,6 +103,17 @@ class ChatbotController extends Controller
             if ($island !== null && $this->isIslandQuestion($island, $lower, $normalized, $containsAny)) {
                 return response()->json([
                     'reply' => $this->searchByIsland($island, $islandIndex)
+                ]);
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | 0d. BANDARA DI SEBUAH PROVINSI tanpa kata "provinsi" ("bandara di jawa timur")
+            |--------------------------------------------------------------------------
+            */
+            if ($isProvinceListing) {
+                return response()->json([
+                    'reply' => $this->searchByProvince($province)
                 ]);
             }
 
@@ -216,8 +258,8 @@ class ChatbotController extends Controller
             ])) {
                 return response()->json([
                     'reply' => $isEn
-                        ? 'Hello! I am AeroBot, virtual assistant of AeroFind. I can help you search for airport profiles, airport lists, location information, and nearby airport recommendations based on cities or municipalities in Southeast Asia. How may I assist you today?'
-                        : 'Halo! Saya AeroBot, asisten virtual AeroFind. Saya dapat membantu kamu mencari profil bandara, daftar bandara, informasi lokasi, dan rekomendasi bandara terdekat berdasarkan kota atau kabupaten di Asia Tenggara. Ada yang ingin kamu tanyakan?'
+                        ? 'Hello! I am AeroBot, virtual assistant of AeroFind. I can help you search for airport profiles, airport lists per city, province or island, nearby airport recommendations, flight distances, estimated arrival times, and local time at airports across Southeast Asia. How may I assist you today?'
+                        : 'Halo! Saya AeroBot, asisten virtual AeroFind. Saya dapat membantu kamu mencari profil bandara, daftar bandara per kota, provinsi, atau pulau, rekomendasi bandara terdekat, jarak terbang, perkiraan jam tiba, dan waktu lokal di bandara se-Asia Tenggara. Ada yang ingin kamu tanyakan?'
                 ]);
             }
 
@@ -233,8 +275,8 @@ class ChatbotController extends Controller
             ])) {
                 return response()->json([
                     'reply' => $isEn
-                        ? 'AeroFind is a Semantic Web-based airport search and recommendation application. You can ask for things like finding nearby airports based on city name, viewing airport profiles, checking IATA/ICAO codes, and exploring airport distributions on the map.'
-                        : 'AeroFind merupakan aplikasi pencarian dan rekomendasi bandara berbasis Web Semantik. Kamu dapat menanyakan beberapa hal seperti mencari bandara terdekat berdasarkan nama kota, melihat profil bandara, memeriksa kode IATA/ICAO, serta melihat persebaran bandara melalui peta.'
+                        ? 'AeroFind is a Semantic Web-based airport search and recommendation application. You can ask for things like finding nearby airports based on city name, viewing airport profiles, checking IATA/ICAO codes, listing airports in a province ("airports in East Java province"), flight distance ("distance from Medan to Kuala Lumpur"), arrival time ("depart from Jakarta at 8 pm, what time do I arrive in Bali?"), and local time ("what time is it in Bangkok?").'
+                        : 'AeroFind merupakan aplikasi pencarian dan rekomendasi bandara berbasis Web Semantik. Kamu dapat menanyakan beberapa hal seperti mencari bandara terdekat berdasarkan nama kota, melihat profil bandara, memeriksa kode IATA/ICAO, daftar bandara di sebuah provinsi ("bandara di provinsi Jawa Timur"), jarak terbang ("jarak Medan ke Kuala Lumpur"), perkiraan jam tiba ("berangkat jam 8 malam dari Jakarta, jam berapa tiba di Bali?"), serta waktu lokal ("jam berapa sekarang di Bangkok?").'
                 ]);
             }
 
@@ -245,8 +287,8 @@ class ChatbotController extends Controller
             */
             return response()->json([
                 'reply' => $isEn
-                    ? 'Sorry, I did not understand that question. You can try asking things like: "Provide Kualanamu Airport profile", "What airports are in Deli Serdang?", "What is the nearest airport to Medan?", or "How many airports in Indonesia?".'
-                    : 'Maaf, saya belum memahami pertanyaan tersebut. Kamu dapat mencoba bertanya seperti: "Berikan profil Bandara Kualanamu", "Bandara apa saja di Deli Serdang?", "Apa bandara terdekat dari Medan?", atau "Berapa jumlah bandara di Indonesia?".'
+                    ? 'Sorry, I did not understand that question. You can try asking things like: "Provide Kualanamu Airport profile", "Airports in East Java province", "What is the nearest airport to Medan?", "Distance from Jakarta to Singapore", or "What time is it in Jayapura?".'
+                    : 'Maaf, saya belum memahami pertanyaan tersebut. Kamu dapat mencoba bertanya seperti: "Berikan profil Bandara Kualanamu", "Bandara di provinsi Jawa Timur", "Apa bandara terdekat dari Medan?", "Jarak Jakarta ke Singapura", atau "Jam berapa sekarang di Jayapura?".'
             ]);
 
         } catch (\Throwable $e) {
@@ -359,6 +401,76 @@ class ChatbotController extends Controller
         }
 
         return $this->nlp->formatIslandAirports($island, $airports);
+    }
+
+    /**
+     * Apakah pesan meminta daftar bandara (bukan profil, rekomendasi terdekat, atau bandara tertentu).
+     */
+    private function isProvinceListing(string $normalized, callable $containsAny): bool
+    {
+        return $containsAny(['bandara', 'airport', 'bandar udara', 'daftar', 'list'])
+            && ! $containsAny(['terdekat', 'dekat', 'deket', 'nearest', 'closest', 'near', 'profil', 'profile', 'tell me about'])
+            && $this->nlp->extractAirportEntity($normalized) === null;
+    }
+
+    /**
+     * Daftar bandara di sebuah provinsi / negara bagian lewat SPARQL (af:regionCode, ISO 3166-2),
+     * dengan dataset JSON sebagai cadangan bila Fuseki tidak aktif.
+     *
+     * @param  array{code: string, name: string, codes: list<string>}  $province
+     */
+    private function searchByProvince(array $province): string
+    {
+        $codeList = implode(', ', array_map(fn (string $code): string => json_encode($code), $province['codes']));
+
+        $query = "
+            PREFIX af: <https://aerofind.example/id/>
+            SELECT DISTINCT ?name ?iataCode ?icaoCode ?municipality ?type WHERE {
+                ?airport a af:Airport ;
+                         af:name ?name ;
+                         af:regionCode ?regionCode .
+                FILTER(STR(?regionCode) IN ({$codeList}))
+                OPTIONAL { ?airport af:iataCode ?iataCode }
+                OPTIONAL { ?airport af:icaoCode ?icaoCode }
+                OPTIONAL { ?airport af:municipality ?municipality }
+                OPTIONAL { ?airport af:airportType ?type }
+            }
+        ";
+
+        $airports = [];
+
+        try {
+            foreach ($this->fuseki->select($query)['results']['bindings'] ?? [] as $row) {
+                $airports[] = [
+                    'name'         => $row['name']['value'],
+                    'iata'         => $row['iataCode']['value'] ?? null,
+                    'icao'         => $row['icaoCode']['value'] ?? null,
+                    'municipality' => $row['municipality']['value'] ?? null,
+                    'type'         => $row['type']['value'] ?? null,
+                ];
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        if ($airports === []) {
+            $airports = $this->airportsFromJson()
+                ->filter(fn (object $item): bool => in_array(strtoupper((string) ($item->iso_region ?? '')), $province['codes'], true))
+                ->map(fn (object $item): array => [
+                    'name'         => (string) $item->name,
+                    'iata'         => $item->iata_code ?: null,
+                    'icao'         => $item->icao_code ?: null,
+                    'municipality' => $item->municipality ?: null,
+                    'type'         => $item->type ?? null,
+                ])
+                ->values()
+                ->all();
+        }
+
+        $typeRank = ['large_airport' => 0, 'medium_airport' => 1, 'small_airport' => 2];
+        usort($airports, fn (array $a, array $b): int => [$typeRank[$a['type']] ?? 3, $a['name']] <=> [$typeRank[$b['type']] ?? 3, $b['name']]);
+
+        return $this->nlp->formatAirportsInProvince($province['name'], $airports);
     }
 
     /**

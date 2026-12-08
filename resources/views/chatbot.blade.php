@@ -72,6 +72,15 @@
                 <button type="button" class="suggestion-chip bg-white/90 hover:bg-[#FFE08A] border border-[#A8C6E7]/70 text-slate-700 px-3 py-1 rounded-full transition-all duration-200 shadow-xs hover:scale-105 active:scale-95" data-prompt="{{ __('messages.chatbot_prompt_total') }}">
                     {{ __('messages.chatbot_chip_total') }}
                 </button>
+                <button type="button" class="suggestion-chip bg-white/90 hover:bg-[#FFE08A] border border-[#A8C6E7]/70 text-slate-700 px-3 py-1 rounded-full transition-all duration-200 shadow-xs hover:scale-105 active:scale-95" data-prompt="{{ __('messages.chatbot_prompt_province') }}">
+                    {{ __('messages.chatbot_chip_province') }}
+                </button>
+                <button type="button" class="suggestion-chip bg-white/90 hover:bg-[#FFE08A] border border-[#A8C6E7]/70 text-slate-700 px-3 py-1 rounded-full transition-all duration-200 shadow-xs hover:scale-105 active:scale-95" data-prompt="{{ __('messages.chatbot_prompt_distance') }}">
+                    {{ __('messages.chatbot_chip_distance') }}
+                </button>
+                <button type="button" class="suggestion-chip bg-white/90 hover:bg-[#FFE08A] border border-[#A8C6E7]/70 text-slate-700 px-3 py-1 rounded-full transition-all duration-200 shadow-xs hover:scale-105 active:scale-95" data-prompt="{{ __('messages.chatbot_prompt_arrival') }}">
+                    {{ __('messages.chatbot_chip_arrival') }}
+                </button>
             </div>
 
             <!-- Form Input Pesan -->

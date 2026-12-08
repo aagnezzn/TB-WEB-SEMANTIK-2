@@ -34,7 +34,7 @@ class FlightDistanceService
      * Daftar ringkas bandara yang memiliki koordinat, diurutkan menurut nama.
      * Zona waktu disertakan untuk perencana waktu tiba (ASEAN tanpa DST, jadi selisih UTC tetap).
      *
-     * @return list<array{id: string, name: string, iata: ?string, icao: ?string, municipality: ?string, country: ?string, lat: float, lng: float, elevation_ft: int|float|null, timezone: ?string, tz_abbr: ?string, utc_offset_minutes: ?int}>
+     * @return list<array{id: string, name: string, iata: ?string, icao: ?string, municipality: ?string, country: ?string, lat: float, lng: float, elevation_ft: int|float|null, type: ?string, region: ?string, timezone: ?string, tz_abbr: ?string, utc_offset_minutes: ?int}>
      */
     public function airports(): array
     {
@@ -64,6 +64,8 @@ class FlightDistanceService
                 'lat' => (float) $airport['latitude_deg'],
                 'lng' => (float) $airport['longitude_deg'],
                 'elevation_ft' => $airport['elevation_ft'] ?? null,
+                'type' => $airport['type'] ?? null,
+                'region' => $airport['iso_region'] ?? null,
                 'timezone' => $zone['timezone'] ?? null,
                 'tz_abbr' => $zone['abbreviation'] ?? null,
                 'utc_offset_minutes' => $zone['utc_offset_minutes'] ?? null,

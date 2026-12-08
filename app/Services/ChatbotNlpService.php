@@ -628,6 +628,50 @@ class ChatbotNlpService
     }
 
     /**
+     * Respon daftar bandara pada sebuah provinsi / negara bagian.
+     *
+     * @param  list<array{name: string, iata: ?string, icao: ?string, municipality: ?string, type: ?string}>  $airports
+     */
+    public function formatAirportsInProvince(string $province, array $airports, int $limit = 30): string
+    {
+        $isEn = $this->isEnglish();
+        $total = count($airports);
+
+        if ($total === 0) {
+            return $isEn
+                ? "No airport in the province of {$province} is recorded in the AeroFind dataset yet."
+                : "Belum ada bandara di Provinsi {$province} yang tercatat pada dataset AeroFind.";
+        }
+
+        $typeNames = $isEn
+            ? ['large_airport' => 'large', 'medium_airport' => 'medium', 'small_airport' => 'small']
+            : ['large_airport' => 'besar', 'medium_airport' => 'sedang', 'small_airport' => 'kecil'];
+
+        $reply = ($isEn ? 'AIRPORTS IN THE PROVINCE OF ' : 'BANDARA DI PROVINSI ').mb_strtoupper($province)."\n\n";
+        $reply .= $isEn
+            ? "There ".($total === 1 ? 'is 1 airport' : "are {$total} airports")." in {$province}".($total > $limit ? ", here are the first {$limit}:" : ':')."\n\n"
+            : "Terdapat {$total} bandara di Provinsi {$province}".($total > $limit ? ", berikut {$limit} pertama:" : ':')."\n\n";
+
+        foreach (array_slice($airports, 0, $limit) as $index => $airport) {
+            $codes = array_filter([$airport['iata'] ?? null, $airport['icao'] ?? null]);
+            $size = $typeNames[$airport['type'] ?? ''] ?? null;
+            $details = array_filter([
+                $airport['municipality'] ?: null,
+                $codes !== [] ? implode(' / ', $codes) : null,
+                $size !== null ? ($isEn ? "{$size} airport" : "bandara {$size}") : null,
+            ]);
+
+            $reply .= ($index + 1).". {$airport['name']}".($details !== [] ? ' - '.implode(', ', $details) : '')."\n";
+        }
+
+        $reply .= $isEn
+            ? "\nAsk for the profile of one of these airports, or the distance between two of them.\nData source: AeroFind RDF dataset (af:regionCode, ISO 3166-2) via Apache Jena Fuseki."
+            : "\nKamu dapat menanyakan profil salah satu bandara di atas, atau jarak antara dua bandara.\nSumber data: Dataset RDF AeroFind (properti af:regionCode, kode ISO 3166-2) melalui Apache Jena Fuseki.";
+
+        return $reply;
+    }
+
+    /**
      * Ekstraksi filter tipe/ukuran fasilitas bandara dari pesan pengguna (large, medium, small).
      */
     public function extractAirportTypeEntity(string $normalizedMessage): ?string
