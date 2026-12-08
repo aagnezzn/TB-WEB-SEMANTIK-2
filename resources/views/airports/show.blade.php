@@ -40,167 +40,234 @@
     @include('layouts.navbar')
 
     <!-- Main Detail Content dengan Anotasi RDFa (schema.org/Airport) -->
-    <main class="w-full max-w-4xl mx-auto px-4 py-16 grow" vocab="http://schema.org/" typeof="Airport">
+    @php
+        $isScheduled = in_array($airport['scheduled_service'] ?? null, ['yes', '1', 1, true], true);
+        $icaoCode = $airport['icao_code'] ?? $airport['ident'] ?? null;
+        $iataCode = $airport['iata_code'] ?? null;
+        $hasCoordinates = is_numeric($airport['latitude_deg'] ?? null) && is_numeric($airport['longitude_deg'] ?? null);
+        $elevationFt = is_numeric($airport['elevation_ft'] ?? null) ? (int) $airport['elevation_ft'] : null;
+        $websiteUrl = $airport['home_link'] ?? $airport['website'] ?? null;
+        $contact = $airport['phone'] ?? $airport['contact'] ?? null;
+        $hasAbout = !empty($semantic) && (!empty($semantic['abstract']) || !empty($semantic['operator']) || !empty($semantic['opened']));
+    @endphp
 
-        <!-- Card Utama Detail -->
-        <div class="bg-white/80 backdrop-blur-md p-8 rounded-3xl border-2 border-white shadow-xl">
-            <!-- Header Nama Bandara & Status Scheduled Sejajar -->
-            <div class="flex flex-col md:flex-row md:justify-between md:items-start gap-4 mb-6">
-                <div>
-                    <span class="text-xs font-bold uppercase tracking-wider px-3.5 py-1.5 bg-[#A8C6E7]/30 text-[#7FA8D6] rounded-full mb-3 inline-flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
-                        </svg>
-                        <span property="description">{{ $airport['type'] ?? 'Airport' }}</span>
-                    </span>
-                    <h1 class="text-3xl font-bold text-slate-800" property="name">
+    <main class="w-full max-w-5xl mx-auto px-4 py-10 md:py-14 grow" vocab="http://schema.org/" typeof="Airport">
+
+        <!-- Tombol Kembali -->
+        <a href="{{ url()->previous() }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#7FA8D6] transition mb-4">
+            <span>&larr;</span>
+            <span>{{ __('messages.show_btn_back') }}</span>
+        </a>
+
+        <!-- Header Bandara -->
+        <section class="bg-white/80 backdrop-blur-md rounded-3xl border-2 border-white shadow-xl overflow-hidden">
+            <div class="flex flex-col md:flex-row">
+                <div class="p-6 md:p-8 flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2 mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 bg-[#A8C6E7]/30 text-[#5f8fc4] rounded-full inline-flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                            </svg>
+                            <span property="description">{{ \Illuminate\Support\Str::headline($airport['type'] ?? 'Airport') }}</span>
+                        </span>
+
+                        @if(isset($airport['scheduled_service']))
+                        <span class="text-xs font-semibold px-3 py-1 rounded-full inline-flex items-center gap-1.5 {{ $isScheduled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500' }}" title="{{ __('messages.show_scheduled_service') }}">
+                            <span class="w-1.5 h-1.5 rounded-full {{ $isScheduled ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
+                            {{ $isScheduled ? __('messages.show_scheduled_yes') : __('messages.show_scheduled_no') }}
+                        </span>
+                        @endif
+                    </div>
+
+                    <h1 class="text-2xl md:text-3xl font-bold text-slate-800 leading-tight" property="name">
                         {{ $airport['name'] ?? 'Airport Name Not Available' }}
                     </h1>
-                </div>
 
-                <!-- Status Layanan Berjadwal -->
-                @if(isset($airport['scheduled_service']))
-                <div class="bg-[#A8C6E7]/20 px-4 py-2.5 rounded-2xl border border-[#A8C6E7]/40 shrink-0">
-                    <p class="text-xs font-medium text-slate-500 mb-0.5">{{ __('messages.show_scheduled_service') }}</p>
-                    <p class="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                        <!-- SVG Jam -->
-                        <svg class="w-4 h-4 text-amber-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        @if($airport['scheduled_service'] == 'yes' || $airport['scheduled_service'] === true || $airport['scheduled_service'] == '1')
-                            <span class="text-emerald-600 font-bold">{{ __('messages.show_scheduled_yes') }}</span>
-                        @else
-                            <span class="text-slate-500">{{ __('messages.show_scheduled_no') }}</span>
-                        @endif
-                    </p>
-                </div>
-                @endif
-            </div>
-
-            <!-- Grid Informasi Detail Lainnya -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-slate-200/60 pt-6">
-                
-                <!-- Lokasi / Kota (RDFa Place & PostalAddress) -->
-                <div class="bg-white/50 p-4 rounded-2xl border border-white/80" property="location" typeof="Place">
-                    <p class="text-xs font-medium text-slate-500 mb-1">{{ __('messages.show_label_city') }}</p>
-                    <p class="text-base font-semibold text-slate-700 flex items-center gap-2" property="address" typeof="PostalAddress">
-                        <!-- SVG Pin Lokasi -->
+                    <p class="mt-2 text-slate-600 flex items-center gap-1.5" property="location" typeof="Place">
                         <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
                         </svg>
-                        <span><span property="addressLocality">{{ $airport['municipality'] ?? '-' }}</span>, <span property="addressCountry">{{ $airport['iso_country'] ?? '-' }}</span></span>
+                        <span property="address" typeof="PostalAddress"><span property="addressLocality">{{ $airport['municipality'] ?? '-' }}</span>, <span property="addressCountry">{{ $airport['iso_country'] ?? '-' }}</span></span>
                     </p>
+
+                    <!-- Kode Bandara -->
+                    <div class="mt-5 flex flex-wrap gap-3">
+                        <div class="bg-slate-800 text-white rounded-2xl px-4 py-2">
+                            <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-300">ICAO</p>
+                            <p class="text-xl font-bold font-mono tracking-wider" property="icaoCode">{{ $icaoCode ?: '-' }}</p>
+                        </div>
+                        <div class="bg-[#7FA8D6] text-white rounded-2xl px-4 py-2">
+                            <p class="text-[10px] font-semibold uppercase tracking-widest text-white/80">IATA</p>
+                            <p class="text-xl font-bold font-mono tracking-wider" property="iataCode">{{ $iataCode ?: '-' }}</p>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Kode ICAO / IATA -->
-                <div class="bg-white/50 p-4 rounded-2xl border border-white/80">
-                    <p class="text-xs font-medium text-slate-500 mb-1">{{ __('messages.show_label_codes') }}</p>
-                    <p class="text-base font-semibold text-slate-700 flex items-center gap-2">
-                        <!-- SVG Pesawat -->
-                        <svg class="w-4 h-4 text-sky-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
-                        </svg>
-                        <span><span property="icaoCode">{{ $airport['ident'] ?? '-' }}</span> / <span property="iataCode">{{ $airport['iata_code'] ?? '-' }}</span></span>
-                    </p>
-                </div>
-
-                <!-- Koordinat (RDFa GeoCoordinates) -->
-                <div class="bg-white/50 p-4 rounded-2xl border border-white/80" property="geo" typeof="GeoCoordinates">
-                    <p class="text-xs font-medium text-slate-500 mb-1">{{ __('messages.show_label_coordinates') }}</p>
-                    <p class="text-base font-semibold text-slate-700 flex items-center gap-2">
-                        <!-- SVG Globe / Koordinat -->
-                        <svg class="w-4 h-4 text-blue-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        <span><span property="latitude">{{ $airport['latitude_deg'] ?? '-' }}</span>, <span property="longitude">{{ $airport['longitude_deg'] ?? '-' }}</span></span>
-                    </p>
-                </div>
-
-                <!-- Benua / Wilayah -->
-                <div class="bg-white/50 p-4 rounded-2xl border border-white/80">
-                    <p class="text-xs font-medium text-slate-500 mb-1">{{ __('messages.show_label_region') }}</p>
-                    <p class="text-base font-semibold text-slate-700 flex items-center gap-2">
-                        <!-- SVG Globe Alt -->
-                        <svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path>
-                        </svg>
-                        <span>{{ $airport['continent'] ?? '-' }}</span>
-                    </p>
-                </div>
-
-                <!-- Situs Web Resmi (RDFa url) -->
-                @if(!empty($airport['home_link']) || !empty($airport['website']))
-                <div class="bg-white/50 p-4 rounded-2xl border border-white/80">
-                    <p class="text-xs font-medium text-slate-500 mb-1">{{ __('messages.show_label_website') }}</p>
-                    <a property="url" href="{{ $airport['home_link'] ?? $airport['website'] }}" target="_blank" rel="noopener noreferrer" class="text-base font-semibold text-[#7FA8D6] hover:underline break-all flex items-center gap-2">
-                        <!-- SVG Link -->
-                        <svg class="w-4 h-4 text-[#7FA8D6] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
-                        </svg>
-                        <span>{{ __('messages.show_btn_visit_website') }} &rarr;</span>
-                    </a>
+                @if(!empty($semantic['thumbnail']))
+                @php
+                    // Banyak gambar DBpedia berupa logo: tampilkan utuh, jangan dipotong.
+                    $isLogo = preg_match('/logo|\.svg|\.png/i', urldecode($semantic['thumbnail'])) === 1;
+                @endphp
+                <div class="md:w-80 shrink-0 h-48 md:h-auto md:min-h-56 {{ $isLogo ? 'bg-white flex items-center justify-center p-6 border-t md:border-t-0 md:border-l border-slate-100' : 'bg-slate-100' }}">
+                    <img src="{{ $semantic['thumbnail'] }}" alt="{{ $airport['name'] ?? '' }}" class="{{ $isLogo ? 'max-h-36 max-w-full object-contain' : 'w-full h-full object-cover' }}" loading="lazy" property="image" onerror="this.parentElement.remove()">
                 </div>
                 @endif
+            </div>
+        </section>
 
-                <!-- Referensi Wikipedia -->
-                @if(!empty($airport['wikipedia_link']))
-                <div class="bg-white/50 p-4 rounded-2xl border border-white/80">
-                    <p class="text-xs font-medium text-slate-500 mb-1">{{ __('messages.show_label_wikipedia') }}</p>
-                    <a href="{{ $airport['wikipedia_link'] }}" target="_blank" rel="noopener noreferrer" class="text-base font-semibold text-[#7FA8D6] hover:underline break-all flex items-center gap-2">
-                        <!-- SVG Buku / Wikipedia -->
-                        <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-                        </svg>
-                        <span>{{ __('messages.show_btn_open_article') }} &rarr;</span>
-                    </a>
-                </div>
-                @endif
+        <!-- Konten: Informasi (kiri) & Waktu Lokal (kanan) -->
+        <div class="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 
-                <!-- Kontak / Telepon (RDFa telephone) -->
-                @if(!empty($airport['phone']) || !empty($airport['contact']))
-                <div class="bg-white/50 p-4 rounded-2xl border border-white/80 md:col-span-2">
-                    <p class="text-xs font-medium text-slate-500 mb-1">{{ __('messages.show_label_contact') }}</p>
-                    <p class="text-base font-semibold text-slate-700 flex items-center gap-2">
-                        <!-- SVG Telepon -->
-                        <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
-                        </svg>
-                        <span property="telephone">{{ $airport['phone'] ?? $airport['contact'] }}</span>
-                    </p>
-                </div>
-                @endif
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Informasi Bandara -->
+                <section class="bg-white/80 backdrop-blur-md p-6 rounded-3xl border-2 border-white shadow-xl">
+                    <h2 class="text-lg font-bold text-slate-800 mb-3">{{ __('messages.show_section_info') }}</h2>
 
-                <!-- Data tambahan dari DBpedia (SPARQL endpoint eksternal) -->
-                @if(!empty($semantic) && (!empty($semantic['abstract']) || !empty($semantic['operator']) || !empty($semantic['opened']) || !empty($semantic['thumbnail'])))
-                <div class="bg-white/50 p-4 rounded-2xl border border-white/80 md:col-span-2">
-                    <p class="text-xs font-medium text-slate-500 mb-2">DBpedia</p>
-                    @if(!empty($semantic['thumbnail']))
-                        <img src="{{ $semantic['thumbnail'] }}" alt="{{ $airport['name'] ?? '' }}" class="rounded-xl mb-3 max-h-48 object-cover" loading="lazy">
+                    <dl class="divide-y divide-slate-200/70">
+                        <!-- Koordinat (RDFa GeoCoordinates) -->
+                        <div class="py-3 grid grid-cols-3 gap-3" property="geo" typeof="GeoCoordinates">
+                            <dt class="text-sm text-slate-500">{{ __('messages.show_label_coordinates') }}</dt>
+                            <dd class="col-span-2 text-sm font-semibold text-slate-700">
+                                @if($hasCoordinates)
+                                    <span class="font-mono"><span property="latitude">{{ $airport['latitude_deg'] }}</span>, <span property="longitude">{{ $airport['longitude_deg'] }}</span></span>
+                                    <a href="https://www.openstreetmap.org/?mlat={{ $airport['latitude_deg'] }}&mlon={{ $airport['longitude_deg'] }}#map=13/{{ $airport['latitude_deg'] }}/{{ $airport['longitude_deg'] }}" target="_blank" rel="noopener noreferrer" class="ml-2 text-xs font-semibold text-[#7FA8D6] hover:underline">{{ __('messages.show_btn_view_map') }} &rarr;</a>
+                                @else
+                                    -
+                                @endif
+                            </dd>
+                        </div>
+
+                        <!-- Ketinggian -->
+                        <div class="py-3 grid grid-cols-3 gap-3">
+                            <dt class="text-sm text-slate-500">{{ __('messages.show_label_elevation') }}</dt>
+                            <dd class="col-span-2 text-sm font-semibold text-slate-700">
+                                @if($elevationFt !== null)
+                                    {{ number_format($elevationFt) }} ft <span class="text-slate-400 font-normal">({{ number_format($elevationFt * 0.3048) }} m)</span>
+                                @else
+                                    -
+                                @endif
+                            </dd>
+                        </div>
+
+                        @if(!empty($airport['island']))
+                        <div class="py-3 grid grid-cols-3 gap-3">
+                            <dt class="text-sm text-slate-500">{{ __('messages.show_label_island') }}</dt>
+                            <dd class="col-span-2 text-sm font-semibold text-slate-700">{{ $airport['island'] }}</dd>
+                        </div>
+                        @endif
+
+                        <!-- Benua / Wilayah -->
+                        <div class="py-3 grid grid-cols-3 gap-3">
+                            <dt class="text-sm text-slate-500">{{ __('messages.show_label_region') }}</dt>
+                            <dd class="col-span-2 text-sm font-semibold text-slate-700">{{ $airport['continent'] ?? '-' }}@if(!empty($airport['iso_region'])) <span class="text-slate-400 font-normal">&middot; {{ $airport['iso_region'] }}</span>@endif</dd>
+                        </div>
+
+                        <!-- Situs Web Resmi (RDFa url) -->
+                        @if(!empty($websiteUrl))
+                        <div class="py-3 grid grid-cols-3 gap-3">
+                            <dt class="text-sm text-slate-500">{{ __('messages.show_label_website') }}</dt>
+                            <dd class="col-span-2 text-sm">
+                                <a property="url" href="{{ $websiteUrl }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#7FA8D6] hover:underline">{{ __('messages.show_btn_visit_website') }} &rarr;</a>
+                            </dd>
+                        </div>
+                        @endif
+
+                        <!-- Referensi Wikipedia -->
+                        @if(!empty($airport['wikipedia_link']))
+                        <div class="py-3 grid grid-cols-3 gap-3">
+                            <dt class="text-sm text-slate-500">{{ __('messages.show_label_wikipedia') }}</dt>
+                            <dd class="col-span-2 text-sm">
+                                <a href="{{ $airport['wikipedia_link'] }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#7FA8D6] hover:underline">{{ __('messages.show_btn_open_article') }} &rarr;</a>
+                            </dd>
+                        </div>
+                        @endif
+
+                        <!-- Kontak / Telepon (RDFa telephone) -->
+                        @if(!empty($contact))
+                        <div class="py-3 grid grid-cols-3 gap-3">
+                            <dt class="text-sm text-slate-500">{{ __('messages.show_label_contact') }}</dt>
+                            <dd class="col-span-2 text-sm font-semibold text-slate-700" property="telephone">{{ $contact }}</dd>
+                        </div>
+                        @endif
+                    </dl>
+                </section>
+
+                <!-- Tentang Bandara (DBpedia) -->
+                @if($hasAbout)
+                <section class="bg-white/80 backdrop-blur-md p-6 rounded-3xl border-2 border-white shadow-xl">
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <h2 class="text-lg font-bold text-slate-800">{{ __('messages.show_section_about') }}</h2>
+                        <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">DBpedia</span>
+                    </div>
+
+                    @if(!empty($semantic['operator']) || !empty($semantic['opened']))
+                    <div class="flex flex-wrap gap-2 mb-3">
+                        @if(!empty($semantic['operator']))
+                            <span class="text-xs bg-slate-100 text-slate-600 px-3 py-1 rounded-full"><span class="font-semibold">{{ __('messages.show_label_operator') }}:</span> {{ $semantic['operator'] }}</span>
+                        @endif
+                        @if(!empty($semantic['opened']))
+                            <span class="text-xs bg-slate-100 text-slate-600 px-3 py-1 rounded-full"><span class="font-semibold">{{ __('messages.show_label_opened') }}:</span> {{ $semantic['opened'] }}</span>
+                        @endif
+                    </div>
                     @endif
-                    @if(!empty($semantic['operator']))
-                        <p class="text-sm text-slate-700"><span class="font-semibold">Operator:</span> {{ $semantic['operator'] }}</p>
-                    @endif
-                    @if(!empty($semantic['opened']))
-                        <p class="text-sm text-slate-700"><span class="font-semibold">Opened:</span> {{ $semantic['opened'] }}</p>
-                    @endif
+
                     @if(!empty($semantic['abstract']))
-                        <p class="text-sm text-slate-600 mt-2" property="description">{{ \Illuminate\Support\Str::limit($semantic['abstract'], 700) }}</p>
+                        <p class="text-sm text-slate-600 leading-relaxed" property="description">{{ \Illuminate\Support\Str::limit($semantic['abstract'], 700) }}</p>
                     @endif
+
                     @if(!empty($semantic['dbpedia']))
-                        <a href="{{ $semantic['dbpedia'] }}" property="sameAs" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-[#7FA8D6] hover:underline mt-2 inline-block">{{ $semantic['dbpedia'] }}</a>
+                        <a href="{{ $semantic['dbpedia'] }}" property="sameAs" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-[#7FA8D6] hover:underline mt-3 inline-block break-all">{{ $semantic['dbpedia'] }}</a>
+                    @endif
+                </section>
+                @endif
+            </div>
+
+            <!-- Waktu Lokal, Matahari Terbit & Terbenam -->
+            @if(!empty($localTime))
+            <aside id="local-time" class="bg-white/80 backdrop-blur-md p-6 rounded-3xl border-2 border-white shadow-xl lg:sticky lg:top-6">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-lg font-bold text-slate-800">{{ __('messages.time_title') }}</h2>
+                    @if($localTime['is_daytime'] !== null)
+                    <span id="local-time-phase" class="text-xs font-semibold px-2.5 py-1 rounded-full {{ $localTime['is_daytime'] ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700' }}">
+                        {{ $localTime['is_daytime'] ? __('messages.time_daytime') : __('messages.time_nighttime') }}
+                    </span>
                     @endif
                 </div>
+
+                <div class="mt-4 text-center">
+                    <p class="flex items-baseline justify-center gap-2">
+                        <span id="local-time-clock" class="text-4xl font-bold text-slate-800 tabular-nums tracking-tight">{{ $localTime['local_time'] }}</span>
+                        <span class="text-sm font-bold text-[#7FA8D6]">{{ $localTime['abbreviation'] }}</span>
+                    </p>
+                    <p id="local-time-date" class="text-sm text-slate-600 mt-1">{{ \Illuminate\Support\Carbon::parse($localTime['local_date'])->locale(app()->getLocale())->translatedFormat('l, j F Y') }}</p>
+                    <p id="local-time-diff" class="text-xs font-semibold text-[#5f8fc4] mt-2"></p>
+                </div>
+
+                @if($localTime['sunrise'] !== null)
+                <div class="grid grid-cols-3 gap-2 mt-5">
+                    <div class="bg-amber-50 border border-amber-100 rounded-2xl py-2.5 text-center">
+                        <p class="text-[11px] text-slate-500 leading-tight">{{ __('messages.time_sunrise') }}</p>
+                        <p class="text-base font-bold text-amber-600 tabular-nums mt-0.5">{{ $localTime['sunrise'] }}</p>
+                    </div>
+                    <div class="bg-orange-50 border border-orange-100 rounded-2xl py-2.5 text-center">
+                        <p class="text-[11px] text-slate-500 leading-tight">{{ __('messages.time_sunset') }}</p>
+                        <p class="text-base font-bold text-orange-600 tabular-nums mt-0.5">{{ $localTime['sunset'] }}</p>
+                    </div>
+                    <div class="bg-sky-50 border border-sky-100 rounded-2xl py-2.5 text-center">
+                        <p class="text-[11px] text-slate-500 leading-tight">{{ __('messages.time_day_length') }}</p>
+                        <p class="text-base font-bold text-sky-600 tabular-nums mt-0.5">{{ $localTime['day_length'] }}</p>
+                    </div>
+                </div>
+                <p id="local-time-countdown" class="text-xs text-slate-500 text-center mt-3"></p>
                 @endif
 
-            </div>
-
-            <!-- Tombol Kembali di Kanan Bawah -->
-            <div class="mt-8 pt-6 border-t border-slate-200/60 flex justify-end">
-                <a href="{{ url()->previous() }}" class="inline-flex items-center text-sm font-semibold bg-[#7FA8D6] hover:bg-[#6893c7] text-white px-5 py-2.5 rounded-xl transition shadow-xs gap-2">
-                    <span>&larr; {{ __('messages.show_btn_back') }}</span>
-                </a>
-            </div>
+                <div class="mt-4 pt-3 border-t border-slate-200/70">
+                    <p class="text-xs text-slate-500">{{ __('messages.time_timezone') }}: <span class="font-semibold text-slate-700">{{ $localTime['timezone'] }} ({{ $localTime['utc_offset'] }})</span></p>
+                    <p class="text-[11px] text-slate-400 mt-1 leading-snug">{{ __('messages.time_note') }}</p>
+                </div>
+            </aside>
+            @endif
         </div>
 
         <!-- Operasi Real-time: cuaca METAR + pesawat di sekitar bandara -->
@@ -212,7 +279,7 @@
         @endphp
 
         @if($liveEnabled)
-        <section id="live-ops" class="mt-8 bg-white/80 backdrop-blur-md p-6 md:p-8 rounded-3xl border-2 border-white shadow-xl">
+        <section id="live-ops" class="mt-6 bg-white/80 backdrop-blur-md p-6 md:p-8 rounded-3xl border-2 border-white shadow-xl">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <div class="flex items-center gap-3">
                     <h2 class="text-xl font-bold text-slate-800">{{ __('messages.live_title') }}</h2>
@@ -246,6 +313,76 @@
 
     <!-- Footer -->
     @include('layouts.footer')
+
+    @if(!empty($localTime))
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const TIME = @json($localTime);
+        const LOCALE = @json(app()->getLocale() === 'id' ? 'id-ID' : 'en-GB');
+        const t = {
+            same: @json(__('messages.time_same_as_you')),
+            ahead: @json(__('messages.time_ahead')),
+            behind: @json(__('messages.time_behind')),
+            hour: @json(__('messages.time_hour_unit')),
+            minute: @json(__('messages.time_minute_unit')),
+            sunsetIn: @json(__('messages.time_sunset_in')),
+            sunriseIn: @json(__('messages.time_sunrise_in')),
+            day: @json(__('messages.time_daytime')),
+            night: @json(__('messages.time_nighttime'))
+        };
+
+        const clockBox = document.getElementById('local-time-clock');
+        const dateBox = document.getElementById('local-time-date');
+        const diffBox = document.getElementById('local-time-diff');
+        const countdownBox = document.getElementById('local-time-countdown');
+        const phaseBox = document.getElementById('local-time-phase');
+
+        const timeFormat = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME.timezone, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+        const dateFormat = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME.timezone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+        function duration(totalMinutes) {
+            const hours = Math.floor(totalMinutes / 60);
+            const minutes = totalMinutes % 60;
+            const parts = [];
+            if (hours > 0) parts.push(hours + ' ' + t.hour);
+            if (minutes > 0 || hours === 0) parts.push(minutes + ' ' + t.minute);
+            return parts.join(' ');
+        }
+
+        // Selisih zona waktu bandara terhadap zona waktu perangkat pengunjung
+        const visitorOffset = -new Date().getTimezoneOffset();
+        const diff = TIME.utc_offset_minutes - visitorOffset;
+        diffBox.textContent = diff === 0
+            ? t.same
+            : (diff > 0 ? t.ahead : t.behind).replace(':diff', duration(Math.abs(diff)));
+
+        function tick() {
+            const now = new Date();
+            clockBox.textContent = timeFormat.format(now).replace(/\./g, ':');
+            dateBox.textContent = dateFormat.format(now);
+
+            if (TIME.sunrise_ts === null || !countdownBox) return;
+
+            const nowTs = Math.floor(now.getTime() / 1000);
+            const isDay = nowTs >= TIME.sunrise_ts && nowTs < TIME.sunset_ts;
+            const nextSunrise = nowTs < TIME.sunrise_ts ? TIME.sunrise_ts : TIME.sunrise_ts + 86400;
+            const target = isDay ? TIME.sunset_ts : nextSunrise;
+            const minutesLeft = Math.max(0, Math.ceil((target - nowTs) / 60));
+
+            countdownBox.textContent = (isDay ? t.sunsetIn : t.sunriseIn).replace(':diff', duration(minutesLeft));
+
+            if (phaseBox) {
+                phaseBox.textContent = isDay ? t.day : t.night;
+                phaseBox.className = 'text-xs font-semibold px-2.5 py-1 rounded-full ' +
+                    (isDay ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700');
+            }
+        }
+
+        tick();
+        setInterval(tick, 1000);
+    });
+    </script>
+    @endif
 
     @if($liveEnabled)
     <script>

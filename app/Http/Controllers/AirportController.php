@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use App\Services\AirportLocalTimeService;
 use App\Services\ExternalSparqlService;
 use App\Services\FusekiService;
+use App\Services\LocalDbpediaService;
 
 class AirportController extends Controller
 {
@@ -16,6 +18,8 @@ class AirportController extends Controller
     public function __construct(
         private FusekiService $fuseki,
         private ExternalSparqlService $external,
+        private AirportLocalTimeService $localTime,
+        private LocalDbpediaService $localDbpedia,
     ) {
     }
 
@@ -440,8 +444,9 @@ class AirportController extends Controller
         }
 
         $semantic = $this->semanticEnrichment($airport);
+        $localTime = $this->localTime->describe($airport);
 
-        return view('airports.show', compact('airport', 'semantic'));
+        return view('airports.show', compact('airport', 'semantic', 'localTime'));
     }
 
     /**
@@ -467,9 +472,19 @@ class AirportController extends Controller
             }
         }
 
-        // 1) Lokal: owl:sameAs di Fuseki
+        // 1) Lokal: owl:sameAs di Fuseki, atau langsung dari berkas TTL bila Fuseki mati
         $airportId = (string) ($airport['airport_id'] ?? '');
-        $local = $airportId !== '' ? $this->fuseki->localEnrichment($airportId) : null;
+        $local = null;
+        $localSource = 'Fuseki (owl:sameAs)';
+
+        if ($airportId !== '') {
+            $local = $this->fuseki->localEnrichment($airportId);
+
+            if ($local === null) {
+                $local = $this->localDbpedia->enrichment($airportId);
+                $localSource = 'semantic-data TTL (owl:sameAs)';
+            }
+        }
 
         // 2) Live: abstrak dan tanggal pembukaan (tidak ada di TTL lokal)
         $live = null;
@@ -480,7 +495,7 @@ class AirportController extends Controller
             $liveSource = 'Fuseki SERVICE → DBpedia';
 
             if ($live === null) {
-                $live = $this->external->enrichmentForWikipediaLink($wikipedia, $icao !== '' ? $icao : null);
+                $live = $this->external->enrichmentForWikipediaLink($wikipedia);
                 $liveSource = 'DBpedia';
             }
         }
@@ -496,7 +511,7 @@ class AirportController extends Controller
             'abstract' => $live['abstract'] ?? null,
             'opened' => $live['opened'] ?? null,
             'source' => $local !== null
-                ? 'Fuseki (owl:sameAs)'.($live !== null ? ' + '.$liveSource : '')
+                ? $localSource.($live !== null ? ' + '.$liveSource : '')
                 : $liveSource,
             'wikipedia' => $wikipedia,
         ];

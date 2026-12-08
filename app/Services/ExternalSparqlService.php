@@ -61,35 +61,75 @@ SPARQL;
 
     /**
      * Mengambil data tambahan bandara dari DBpedia berdasarkan tautan Wikipedia.
+     * Judul artikel langsung dipetakan ke resource DBpedia lalu mengikuti
+     * dbo:wikiPageRedirects, sehingga judul lama/beda ejaan (mis. "Soekarno-Hatta"
+     * vs "Soekarno–Hatta") tetap ketemu tanpa pencocokan ICAO yang lambat.
+     * Kegagalan juga di-cache sebentar supaya halaman tidak menunggu timeout berulang.
      *
      * @return array{dbpedia: ?string, abstract: ?string, operator: ?string, opened: ?string, thumbnail: ?string}|null
      */
-    public function enrichmentForWikipediaLink(?string $wikipediaLink, ?string $icaoCode = null): ?array
+    public function enrichmentForWikipediaLink(?string $wikipediaLink): ?array
     {
-        if (empty($wikipediaLink)) {
+        $resourceIri = self::resourceIriFromWikipediaLink($wikipediaLink);
+
+        if ($resourceIri === null) {
             return null;
         }
 
-        $wikiIri = preg_replace('#^https://#i', 'http://', trim($wikipediaLink));
+        $cacheKey = 'dbpedia.enrichment.v2.'.md5($resourceIri);
+        $cached = Cache::get($cacheKey);
 
-        if (! filter_var($wikiIri, FILTER_VALIDATE_URL) || preg_match('/[<>"\s]/', $wikiIri)) {
-            return null;
+        if (is_array($cached)) {
+            return $cached['result'];
         }
 
-        return Cache::remember('dbpedia.enrichment.'.md5($wikiIri.'|'.$icaoCode), now()->addDay(), function () use ($wikiIri, $icaoCode) {
-            try {
-                $query = self::PREFIXES."\nSELECT ?dbpedia ?abstract ?operator ?opened ?thumbnail WHERE {\n"
-                    ."BIND(<{$wikiIri}> AS ?wikiIri)\n".self::enrichmentPattern($icaoCode)."\n} LIMIT 1";
+        try {
+            $query = self::PREFIXES."\nSELECT ?dbpedia ?abstract ?operator ?opened ?thumbnail WHERE {\n"
+                ."VALUES ?page { <{$resourceIri}> }\n"
+                ."OPTIONAL { ?page dbo:wikiPageRedirects ?target }\n"
+                ."BIND(COALESCE(?target, ?page) AS ?dbpedia)\n"
+                .'OPTIONAL { ?dbpedia dbo:abstract ?abstract . FILTER(lang(?abstract) = "en") }
+OPTIONAL { ?dbpedia dbo:operator ?operatorIri . ?operatorIri rdfs:label ?operator . FILTER(lang(?operator) = "en") }
+OPTIONAL { ?dbpedia dbo:openingDate ?opened }
+OPTIONAL { ?dbpedia dbo:thumbnail ?thumbnail }'
+                ."\n} LIMIT 1";
 
-                $bindings = $this->select($query)['results']['bindings'] ?? [];
-            } catch (Throwable $e) {
-                report($e);
+            $result = self::normalizeBinding($this->select($query)['results']['bindings'][0] ?? null);
 
-                return null;
+            // Resource tanpa data apa pun (tidak ada di DBpedia) dianggap kosong.
+            if ($result !== null && $result['abstract'] === null && $result['operator'] === null && $result['opened'] === null && $result['thumbnail'] === null) {
+                $result = null;
             }
 
-            return self::normalizeBinding($bindings[0] ?? null);
-        });
+            Cache::put($cacheKey, ['result' => $result], now()->addDay());
+
+            return $result;
+        } catch (Throwable $e) {
+            report($e);
+            Cache::put($cacheKey, ['result' => null], now()->addMinutes(15));
+
+            return null;
+        }
+    }
+
+    /**
+     * "https://en.wikipedia.org/wiki/Judul" menjadi "http://dbpedia.org/resource/Judul".
+     */
+    public static function resourceIriFromWikipediaLink(?string $wikipediaLink): ?string
+    {
+        $path = (string) parse_url(trim((string) $wikipediaLink), PHP_URL_PATH);
+
+        if (! str_starts_with($path, '/wiki/')) {
+            return null;
+        }
+
+        $title = str_replace(' ', '_', rawurldecode(substr($path, 6)));
+
+        if ($title === '' || preg_match('/[<>"{}|\\\\^`\s]/u', $title) === 1) {
+            return null;
+        }
+
+        return 'http://dbpedia.org/resource/'.$title;
     }
 
     /**
@@ -107,7 +147,9 @@ SPARQL;
             'abstract' => $binding['abstract']['value'] ?? null,
             'operator' => $binding['operator']['value'] ?? null,
             'opened' => $binding['opened']['value'] ?? null,
-            'thumbnail' => $binding['thumbnail']['value'] ?? null,
+            'thumbnail' => isset($binding['thumbnail']['value'])
+                ? preg_replace('#^http://#', 'https://', $binding['thumbnail']['value'])
+                : null,
         ];
     }
 }

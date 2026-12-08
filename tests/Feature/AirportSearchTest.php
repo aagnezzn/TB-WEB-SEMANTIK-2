@@ -136,6 +136,23 @@ class AirportSearchTest extends TestCase
     }
 
     /**
+     * Memastikan halaman detail menampilkan waktu lokal sesuai zona waktu bandara.
+     */
+    public function test_airport_detail_page_shows_local_time(): void
+    {
+        $this->get('/airports/WIMM')
+            ->assertOk()
+            ->assertSee('id="local-time"', false)
+            ->assertSee('WIB')
+            ->assertSee('Asia/Jakarta (UTC+7)');
+
+        $this->get('/airports/WADD')
+            ->assertOk()
+            ->assertSee('WITA')
+            ->assertSee('Asia/Makassar (UTC+8)');
+    }
+
+    /**
      * Memastikan pencarian di direktori bandara juga mendukung substring match.
      */
     public function test_directory_partial_search(): void
